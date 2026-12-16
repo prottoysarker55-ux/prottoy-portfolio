@@ -10,7 +10,7 @@ RUN THE WEBSITE
 WHAT'S INCLUDED
 - Neon green and black responsive portfolio design.
 - Your supplied portrait photo.
-- About, skills, projects, education and always-learning sections (AI / ML and Software Development).
+- About, skills, projects, education and always-learning sections. Updated skills include Vibe Coding, Python, Node.js, CSS and HTML. Added the Shop Management System contribution project with its GitHub repository link.
 - Contact email, LinkedIn and GitHub links.
 - Your CV PDF and a Download CV link.
 

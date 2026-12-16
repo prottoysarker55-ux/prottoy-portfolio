@@ -13,3 +13,5 @@
 .art-six{background:radial-gradient(circle at 50% 70%,#35451c,#121810 65%)}
 .art-seven{background:radial-gradient(circle at 50% 70%,#45351c,#1a1711 65%)}
 @media(max-width:800px){.education-item{align-items:flex-start;flex-direction:column;gap:10px}.cert-grid{grid-template-columns:1fr}}
+
+.art-eight{background:radial-gradient(circle at 50% 70%,#3c2b45,#17121b 65%)}.project-link{display:inline-block;margin-top:8px;color:var(--lime);font:10px 'DM Mono',monospace;letter-spacing:1px;text-decoration:none;border-bottom:1px solid #66764e;padding-bottom:7px}.project-link:hover{color:#fff}
