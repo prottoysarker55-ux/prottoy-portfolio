@@ -1,33 +1,30 @@
 PROTTOY SARKER — PERSONAL PORTFOLIO
 
-RUN THE WEBSITE
+HOW TO RUN
 1. Extract this ZIP file.
-2. Open the extracted "prottoy-portfolio" folder.
-3. Double-click index.html to open the website in your browser.
-   Recommended: open the folder in Visual Studio Code, install the Live Server extension,
-   then right-click index.html and choose "Open with Live Server".
+2. Open the extracted prottoy-portfolio folder in VS Code.
+3. Open index.html in your browser, or use the Live Server extension.
+4. No npm install or build command is required. This is a plain HTML, CSS and JavaScript website.
 
-WHAT'S INCLUDED
-- Neon green and black responsive portfolio design.
-- Your supplied portrait photo.
-- About, skills, projects, education and always-learning sections. Updated skills include Vibe Coding, Python, Node.js, CSS and HTML. Added the Shop Management System contribution project with its GitHub repository link.
-- Contact email, LinkedIn and GitHub links.
-- Your CV PDF and a Download CV link.
+PAGES
+- index.html: Home / Japanese-inspired night garden atmosphere
+- about.html: Extended personal journey and layered 3D-look portrait effect
+- skills.html: Technical skills, learning areas and photography interest
+- projects.html: Project showcase with nature-inspired atmosphere
+- education.html: Education, certifications and devotional inspiration gallery
+- contact.html: Contact details and playful cartoon-inspired gallery
 
-EDUCATION PRIVACY
-Academic result details (CGPA and GPA) have been left out of the Education section as requested.
-The CV PDF itself is included unchanged as supplied.
+DESIGN NOTES
+- Shared responsive navigation and PS monogram branding.
+- Each page has its own atmospheric colour palette, animated background details and motivational quote.
+- The About portrait uses the supplied photograph in layered CSS perspective effects. It is a 3D-style visual treatment, not a fully rotatable 3D mesh/model.
+- Devotional and cartoon galleries use original CSS artwork and symbolic motifs rather than copied character/deity image files.
+- Photography is listed as a creative interest, not a professional certification.
 
-FILES
-- index.html: website content
-- style.css: design and responsive layout
-- script.js: mobile navigation and current year
+ASSETS
 - assets/prottoy-photo.webp: supplied portrait
-- assets/Prottoy-Sarker-CV.pdf: supplied CV
+- assets/Prottoy-Sarker-CV.pdf: CV download
 
-NOTES
-This is a static website. The contact email link opens the visitor's email application;
-there is no contact-form backend or database. Internet access is needed to load the Google Fonts.
-
-GITHUB
-https://github.com/prottoysarker55-ux
+EDITING
+- Main styling: style.css
+- Interactions and mobile navigation: script.js
