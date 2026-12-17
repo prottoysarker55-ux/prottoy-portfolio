@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coin Change Ways Counter — 06 · C / C++ · Dynamic Programming</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(12, 19, 34, 0.78);
+      --surface-solid: #0c1322;
+      --surface-2: rgba(18, 28, 48, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(34, 197, 94, 0.35);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --green: #22c55e;
+      --green-light: #4ade80;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --cyan: #22d3ee;
+      --radius: 16px;
+      --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 12% 0%, rgba(34, 197, 94, 0.14), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 90% 8%, rgba(16, 185, 129, 0.12), transparent 55%),
+        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(34, 211, 238, 0.06), transparent 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* Header */
+    .header {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-color: rgba(34, 197, 94, 0.24);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.22);
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--green-light);
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title {
+      font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .title span {
+      background: linear-gradient(90deg, var(--green), var(--green-light), #6ee7b7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Metrics Bar */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-card.highlight {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(7, 11, 20, 0.8));
+      box-shadow: 0 0 22px rgba(34, 197, 94, 0.14);
+    }
+    .metric-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+    .metric-value {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .metric-card.highlight .metric-value {
+      color: var(--green-light);
+      text-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+      font-size: 1.55rem;
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(7, 11, 20, 0.9);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--green-light);
+      border: 2px solid #052e16;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
+      cursor: pointer;
+    }
+
+    .amount-row {
+      display: grid;
+      grid-template-columns: 1fr 74px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Coin Toggle Chips */
+    .chips-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .coin-chip {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .coin-chip:hover {
+      border-color: rgba(74, 222, 128, 0.5);
+      color: #fff;
+    }
+    .coin-chip.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--green-light);
+      color: #dcfce7;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.28);
+    }
+
+    .add-coin-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    /* Presets */
+    .presets {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .preset-btn {
+      text-align: left;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(7, 11, 20, 0.6);
+      color: #cbd5e1;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.08);
+      color: #fff;
+    }
+    .preset-btn code {
+      font-family: var(--mono);
+      color: var(--green-light);
+      font-size: 11px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #10b981);
+      color: #052e16;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 26px rgba(34, 197, 94, 0.55);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.26);
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Visualization Area */
+    .viz-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .viz-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .tab-btn {
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: rgba(34, 197, 94, 0.22);
+      color: var(--green-light);
+      box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.4);
+    }
+
+    /* Formula Banner */
+    .formula-bar {
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      border-radius: 12px;
+      padding: 12px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .formula-main {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .formula-main .em { color: var(--green-light); }
+    .formula-main .am { color: var(--amber-light); }
+    .coin-badge-active {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber-light);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* 1D DP Table */
+    .dp-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .dp-cell {
+      width: 68px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .dp-index {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .dp-val {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .dp-cell.nonzero {
+      border-color: rgba(34, 197, 94, 0.28);
+    }
+    .dp-cell.base {
+      border-color: rgba(34, 211, 238, 0.45);
+      background: rgba(34, 211, 238, 0.08);
+    }
+    .dp-cell.base .dp-val { color: var(--cyan); }
+
+    .dp-cell.target-cell {
+      border-color: rgba(74, 222, 128, 0.6);
+      background: rgba(34, 197, 94, 0.1);
+    }
+    .dp-cell.active-current {
+      border-color: var(--green-light);
+      background: rgba(34, 197, 94, 0.26);
+      box-shadow: 0 0 22px rgba(34, 197, 94, 0.55);
+      transform: translateY(-4px) scale(1.05);
+    }
+    .dp-cell.active-current .dp-val { color: #fff; }
+
+    .dp-cell.active-dep {
+      border-color: var(--amber-light);
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+      transform: translateY(-3px);
+    }
+    .dp-cell.active-dep .dp-val { color: #fef08a; }
+
+    /* 2D DP Matrix */
+    .matrix-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.78);
+    }
+    table.dp-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: center;
+    }
+    table.dp-matrix th, table.dp-matrix td {
+      padding: 8px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      min-width: 42px;
+    }
+    table.dp-matrix thead th {
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--green-light);
+      font-weight: 700;
+    }
+    table.dp-matrix tbody th {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--amber-light);
+      text-align: left;
+      white-space: nowrap;
+      position: sticky;
+      left: 0;
+    }
+    table.dp-matrix td.m-active {
+      background: rgba(34, 197, 94, 0.28);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 2px var(--green-light);
+    }
+    table.dp-matrix td.m-final {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green-light);
+      font-weight: 700;
+    }
+
+    /* Bottom Two Columns: Combinations + C++ Snippet */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .combos-list {
+      max-height: 270px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .combo-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .combo-idx {
+      color: var(--text-dim);
+      font-size: 11px;
+      min-width: 28px;
+    }
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.16));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fef08a;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+    .combo-sum {
+      margin-left: auto;
+      color: var(--green-light);
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
+    /* Code Snippet */
+    .code-box {
+      background: #05080f;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: #cbd5e1;
+    }
+    .kw { color: #c084fc; }
+    .ty { color: #22d3ee; }
+    .fn { color: #4ade80; }
+    .nu { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+
+    .hidden { display: none !important; }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-inline span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .l-box {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace, .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 520px) {
+      .app-shell { padding: 12px 12px 24px; }
+      .dp-cell { width: 58px; }
+    }
+  </style>
+<style>
+/* Portfolio integration: motion polish */
+@keyframes portfolioFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes portfolioGlow { 0%,100% { box-shadow: 0 12px 36px rgba(0,0,0,.35); } 50% { box-shadow: 0 16px 42px rgba(0,0,0,.48), 0 0 22px var(--motion-glow, rgba(99,102,241,.12)); } }
+body { animation: portfolioFadeUp .55s ease both; }
+.app-shell > * { animation: portfolioFadeUp .65s cubic-bezier(.2,.7,.2,1) both; }
+.app-shell > *:nth-child(2) { animation-delay: .06s; }
+.app-shell > *:nth-child(3) { animation-delay: .12s; }
+.app-shell > *:nth-child(4) { animation-delay: .18s; }
+.glass, .panel, .kpi-card, .metric-card, .metric, .stat-card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.glass:hover, .panel:hover, .kpi-card:hover, .metric-card:hover, .metric:hover, .stat-card:hover { transform: translateY(-3px); }
+button, .btn, input, select { transition-duration: .2s; }
+.portfolio-return {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:min(1480px, calc(100% - 40px)); margin:14px auto 0; padding:11px 15px;
+  border:1px solid rgba(148,163,184,.18); border-radius:12px;
+  background:rgba(10,12,18,.92); color:#e5e7eb; text-decoration:none;
+  font:600 12px/1.4 Inter,system-ui,sans-serif; letter-spacing:.02em;
+  box-shadow:0 8px 24px rgba(0,0,0,.22); transition: border-color .2s, transform .2s, background .2s;
+}
+.portfolio-return:hover { border-color:rgba(129,140,248,.65); transform:translateY(-2px); background:#11131d; }
+.portfolio-return span:last-child { color:#a5b4fc; }
+@media (max-width: 600px) {
+  .portfolio-return { width:calc(100% - 24px); margin:10px auto 0; padding:10px 12px; font-size:11px; }
+  .app-shell { padding-top:12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+}
+</style></head>
+<body>
+  <a class="portfolio-return" href="../projects.html"><span>← Back to Prottoy’s Portfolio</span><span>PROJECT UI · COIN CHANGE WAYS COUNTER</span></a>
+  <div class="app-shell">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="glass header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="6" rx="8" ry="3"></ellipse>
+              <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"></path>
+              <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="badge">06 · C / C++ · Dynamic Programming</div>
+            <h1 class="title">Coin Change <span>Ways Counter</span></h1>
+            <p class="subtitle">Bottom-up dynamic programming visualizer for counting distinct combinations to form a target amount.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-card highlight">
+          <span class="metric-label">Total Ways · dp[target]</span>
+          <span class="metric-value" id="metricWays">0</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Coin Denominations (n)</span>
+          <span class="metric-value" id="metricCoins">3</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Time Complexity</span>
+          <span class="metric-value" style="color:var(--cyan); font-size:1.1rem;">O(n × amount)</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Space Complexity</span>
+          <span class="metric-value" style="color:var(--amber-light); font-size:1.1rem;">O(amount)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== WORKSPACE ==================== -->
+    <div class="workspace">
+
+      <!-- Left Control Panel -->
+      <aside class="glass panel">
+        <h2 class="section-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Controls &amp; Inputs
+        </h2>
+
+        <!-- Target Amount -->
+        <div class="field">
+          <label for="amountRange">
+            <span>Target Amount</span>
+            <span style="font-family:var(--mono); color:var(--green-light);" id="amountDisplay">10</span>
+          </label>
+          <div class="amount-row">
+            <input type="range" id="amountRange" min="1" max="20" value="10" />
+            <input type="number" id="amountInput" class="input" min="1" max="20" value="10" style="text-align:center;" />
+          </div>
+        </div>
+
+        <!-- Coin Denominations -->
+        <div class="field">
+          <label>Coin Denominations</label>
+          <div class="chips-grid" id="coinChips"></div>
+          <div class="add-coin-row" style="margin-top:4px;">
+            <input type="number" id="customCoinInput" class="input" min="1" max="50" placeholder="Custom coin (e.g. 4)" />
+            <button id="addCoinBtn" class="btn btn-secondary">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="field">
+          <label>Quick Presets</label>
+          <div class="presets">
+            <button class="preset-btn" data-coins="1,2,5" data-amount="10">
+              <span>Classic</span><code>{1, 2, 5} → 10</code>
+            </button>
+            <button class="preset-btn" data-coins="1,2,3" data-amount="5">
+              <span>Small</span><code>{1, 2, 3} → 5</code>
+            </button>
+            <button class="preset-btn" data-coins="2,3,5,6" data-amount="10">
+              <span>Tricky</span><code>{2, 5, 3, 6} → 10</code>
+            </button>
+          </div>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="field" style="padding-top:6px; border-top:1px solid var(--border);">
+          <label>
+            <span>DP Animation</span>
+            <button id="speedBtn" class="btn btn-secondary" style="padding:3px 8px; font-size:11px; font-family:var(--mono);">Speed: 1x</button>
+          </label>
+          <div class="btn-grid-2">
+            <button id="calcAllBtn" class="btn btn-primary">Calculate All</button>
+            <button id="animateBtn" class="btn btn-amber">▶ Animate DP</button>
+          </div>
+          <div class="btn-grid-3">
+            <button id="pauseBtn" class="btn btn-secondary" disabled>Pause</button>
+            <button id="stepBtn" class="btn btn-secondary">Step</button>
+            <button id="resetBtn" class="btn btn-secondary">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Visualization Stack -->
+      <div class="viz-stack">
+
+        <!-- DP Table Card -->
+        <section class="glass panel">
+          <div class="viz-header">
+            <h2 class="section-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path>
+              </svg>
+              Dynamic Programming Table
+            </h2>
+            <div class="view-tabs">
+              <button class="tab-btn active" id="tab1d">1D Array dp[]</button>
+              <button class="tab-btn" id="tab2d">2D Matrix View</button>
+            </div>
+          </div>
+
+          <!-- Live Recurrence Formula -->
+          <div class="formula-bar">
+            <div class="formula-main" id="formulaDisplay">
+              <span class="em">dp[a]</span> = dp[a] + <span class="am">dp[a - coin]</span>
+            </div>
+            <div class="coin-badge-active" id="activeCoinBadge">Coin: —</div>
+          </div>
+
+          <div class="legend-inline">
+            <span><i class="l-box" style="background:rgba(34,211,238,0.45);"></i>Base Case dp[0]=1</span>
+            <span><i class="l-box" style="background:var(--green-light);"></i>Updating dp[a]</span>
+            <span><i class="l-box" style="background:var(--amber-light);"></i>Dependency dp[a - coin]</span>
+          </div>
+
+          <!-- 1D Array Container -->
+          <div id="view1d">
+            <div class="dp-grid" id="dpGrid"></div>
+          </div>
+
+          <!-- 2D Matrix Container -->
+          <div id="view2d" class="hidden">
+            <div class="matrix-wrap">
+              <table class="dp-matrix" id="dpMatrix"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Grid: Combinations Explorer + C++ Code -->
+        <div class="bottom-grid">
+          <section class="glass panel">
+            <div class="viz-header">
+              <h2 class="section-title" style="font-size:0.9rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2">
+                  <circle cx="8" cy="8" r="5"></circle>
+                  <path d="M16 11a5 5 0 1 1-4.8 6.4"></path>
+                </svg>
+                Combinations Explorer
+              </h2>
+              <span id="comboCountLabel" style="font-family:var(--mono); font-size:11px; color:var(--text-muted);">Showing 0</span>
+            </div>
+            <div class="combos-list" id="combosList"></div>
+          </section>
+
+          <section class="glass panel">
+            <h2 class="section-title" style="font-size:0.9rem;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+              C++ Bottom-Up DP Reference
+            </h2>
+            <pre class="code-box"><code><span class="ty">long long</span> <span class="fn">countWays</span>(<span class="ty">vector&lt;int&gt;</span>&amp; coins, <span class="ty">int</span> amount) {
+  <span class="ty">vector&lt;long long&gt;</span> dp(amount + <span class="nu">1</span>, <span class="nu">0</span>);
+  dp[<span class="nu">0</span>] = <span class="nu">1</span>; <span class="cm">// Base case: 1 way to make 0</span>
+
+  <span class="kw">for</span> (<span class="ty">int</span> coin : coins) {
+    <span class="kw">for</span> (<span class="ty">int</span> a = coin; a &lt;= amount; a++) {
+      dp[a] += dp[a - coin];
+    }
+  }
+  <span class="kw">return</span> dp[amount];
+}</code></pre>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DEFAULT_COINS = [1, 2, 3, 5, 10];
+      const MAX_COMBOS_DISPLAY = 50;
+
+      let state = {
+        amount: 10,
+        allCoins: [...DEFAULT_COINS],
+        selectedCoins: new Set([1, 2, 5]),
+        steps: [],
+        stepIndex: -1,
+        dp: [],
+        matrix: [],
+        timer: null,
+        isPaused: false,
+        speed: 1, // 1x = 420ms, 2x = 180ms, 0.5x = 760ms
+        view: '1d'
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      const getActiveCoins = () =>
+        Array.from(state.selectedCoins).sort((a, b) => a - b);
+
+      function buildSteps(coins, amount) {
+        const dp = Array(amount + 1).fill(0);
+        dp[0] = 1;
+        const steps = [];
+
+        coins.forEach((coin, coinIdx) => {
+          for (let a = coin; a <= amount; a++) {
+            const before = dp[a];
+            const dep = dp[a - coin];
+            dp[a] = before + dep;
+            steps.push({
+              coin,
+              coinIdx,
+              a,
+              before,
+              dep,
+              after: dp[a],
+              snapshot: [...dp]
+            });
+          }
+        });
+        return { steps, finalDp: dp };
+      }
+
+      function computeMatrix(coins, amount) {
+        const rows = [];
+        const dp = Array(amount + 1).fill(0);
+        dp[0] = 1;
+        rows.push({ label: 'Base (∅)', data: [...dp] });
+        for (const coin of coins) {
+          for (let a = coin; a <= amount; a++) {
+            dp[a] += dp[a - coin];
+          }
+          rows.push({ label: `+ Coin ${coin}`, data: [...dp] });
+        }
+        return rows;
+      }
+
+      function findCombinations(coins, target, limit = MAX_COMBOS_DISPLAY) {
+        const results = [];
+        let truncated = false;
+        const sorted = [...coins].sort((a, b) => a - b);
+
+        function dfs(idx, rem, path) {
+          if (results.length >= limit) {
+            truncated = true;
+            return;
+          }
+          if (rem === 0) {
+            results.push([...path]);
+            return;
+          }
+          for (let i = idx; i < sorted.length; i++) {
+            const c = sorted[i];
+            if (c > rem) break;
+            path.push(c);
+            dfs(i, rem - c, path);
+            path.pop();
+            if (truncated) return;
+          }
+        }
+        if (sorted.length > 0 && target >= 0) dfs(0, target, []);
+        return { results, truncated };
+      }
+
+      function renderCoinChips() {
+        const container = el('coinChips');
+        container.innerHTML = '';
+        state.allCoins.sort((a, b) => a - b).forEach((coin) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `coin-chip ${state.selectedCoins.has(coin) ? 'active' : ''}`;
+          btn.textContent = `${coin}`;
+          btn.addEventListener('click', () => {
+            if (state.selectedCoins.has(coin)) {
+              if (state.selectedCoins.size === 1) return; // keep at least 1 coin
+              state.selectedCoins.delete(coin);
+            } else {
+              state.selectedCoins.add(coin);
+            }
+            resetAndCompute(true);
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderMetrics(finalWays) {
+        el('metricWays').textContent = finalWays;
+        el('metricCoins').textContent = getActiveCoins().length;
+      }
+
+      function render1DTable(activeStep = null) {
+        const grid = el('dpGrid');
+        grid.innerHTML = '';
+        const arr = activeStep ? activeStep.snapshot : state.dp;
+
+        for (let a = 0; a <= state.amount; a++) {
+          const cell = document.createElement('div');
+          cell.className = 'dp-cell';
+          if (a === 0) cell.classList.add('base');
+          if (arr[a] > 0) cell.classList.add('nonzero');
+          if (a === state.amount) cell.classList.add('target-cell');
+
+          if (activeStep) {
+            if (a === activeStep.a) cell.classList.add('active-current');
+            else if (a === activeStep.a - activeStep.coin) cell.classList.add('active-dep');
+          }
+
+          cell.innerHTML = `
+            <span class="dp-index">dp[${a}]</span>
+            <span class="dp-val">${arr[a]}</span>
+          `;
+          grid.appendChild(cell);
+        }
+      }
+
+      function render2DMatrix(activeStep = null) {
+        const table = el('dpMatrix');
+        const rows = state.matrix;
+        let html = '<thead><tr><th>Coin Step</th>';
+        for (let a = 0; a <= state.amount; a++) html += `<th>${a}</th>`;
+        html += '</tr></thead><tbody>';
+
+        rows.forEach((row, rIdx) => {
+          html += `<tr><th>${row.label}</th>`;
+          row.data.forEach((val, a) => {
+            const isActive = activeStep && rIdx === activeStep.coinIdx + 1 && a === activeStep.a;
+            const isFinal = rIdx === rows.length - 1 && a === state.amount;
+            const cls = isActive ? 'm-active' : (isFinal ? 'm-final' : '');
+            html += `<td class="${cls}">${val}</td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody>';
+        table.innerHTML = html;
+      }
+
+      function renderFormula(step = null) {
+        const fEl = el('formulaDisplay');
+        const cEl = el('activeCoinBadge');
+        if (!step) {
+          fEl.innerHTML = `<span class="em">dp[a]</span> = dp[a] + <span class="am">dp[a - coin]</span>`;
+          cEl.textContent = 'Coin: —';
+          return;
+        }
+        const depIdx = step.a - step.coin;
+        fEl.innerHTML = `<span class="em">dp[${step.a}]</span> = ${step.before} + <span class="am">dp[${depIdx}]</span> (${step.dep}) = <span class="em">${step.after}</span>`;
+        cEl.textContent = `Coin: ${step.coin}`;
+      }
+
+      function renderCombinations() {
+        const coins = getActiveCoins();
+        const { results, truncated } = findCombinations(coins, state.amount, MAX_COMBOS_DISPLAY);
+        const listEl = el('combosList');
+        const totalWays = state.dp[state.amount] ?? 0;
+
+        el('comboCountLabel').textContent = truncated
+          ? `Showing first ${results.length} of ${totalWays}`
+          : `Showing ${results.length} of ${totalWays}`;
+
+        if (results.length === 0) {
+          listEl.innerHTML = `<div style="color:var(--text-dim); font-size:12.5px; padding:12px 0;">No valid combinations can form amount ${state.amount} with {${coins.join(', ')}}.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = results.map((combo, i) => `
+          <div class="combo-row">
+            <span class="combo-idx">#${i + 1}</span>
+            ${combo.map(c => `<span class="coin-pill">${c}</span>`).join('<span style="color:var(--text-dim);">+</span>')}
+            <span class="combo-sum">= ${state.amount}</span>
+          </div>
+        `).join('');
+      }
+
+      function stopTimer() {
+        if (state.timer) {
+          clearInterval(state.timer);
+          state.timer = null;
+        }
+      }
+
+      function resetAndCompute(showFinal = true) {
+        stopTimer();
+        state.isPaused = false;
+        el('pauseBtn').disabled = true;
+        el('pauseBtn').textContent = 'Pause';
+
+        const coins = getActiveCoins();
+        const { steps, finalDp } = buildSteps(coins, state.amount);
+        state.steps = steps;
+        state.dp = showFinal ? finalDp : Array(state.amount + 1).fill(0).map((_, i) => i === 0 ? 1 : 0);
+        state.matrix = computeMatrix(coins, state.amount);
+        state.stepIndex = showFinal ? steps.length - 1 : -1;
+
+        renderCoinChips();
+        renderMetrics(finalDp[state.amount]);
+        renderFormula(null);
+        render1DTable(null);
+        render2DMatrix(null);
+        renderCombinations();
+      }
+
+      function advanceOneStep() {
+        if (state.stepIndex + 1 >= state.steps.length) {
+          stopTimer();
+          el('pauseBtn').disabled = true;
+          el('pauseBtn').textContent = 'Pause';
+          return false;
+        }
+        state.stepIndex++;
+        const step = state.steps[state.stepIndex];
+        state.dp = [...step.snapshot];
+        renderFormula(step);
+        render1DTable(step);
+        render2DMatrix(step);
+        el('metricWays').textContent = state.dp[state.amount];
+        return true;
+      }
+
+      function startAnimation() {
+        stopTimer();
+        if (state.stepIndex >= state.steps.length - 1 || state.stepIndex < 0) {
+          state.dp = Array(state.amount + 1).fill(0);
+          state.dp[0] = 1;
+          state.stepIndex = -1;
+          render1DTable(null);
+          render2DMatrix(null);
+        }
+        state.isPaused = false;
+        el('pauseBtn').disabled = false;
+        el('pauseBtn').textContent = 'Pause';
+
+        const delay = state.speed === 2 ? 180 : state.speed === 0.5 ? 760 : 420;
+        advanceOneStep();
+        state.timer = setInterval(() => {
+          if (!state.isPaused) advanceOneStep();
+        }, delay);
+      }
+
+      // Bind Controls
+      const syncAmount = (val) => {
+        const clamped = Math.max(1, Math.min(20, parseInt(val, 10) || 1));
+        state.amount = clamped;
+        el('amountRange').value = clamped;
+        el('amountInput').value = clamped;
+        el('amountDisplay').textContent = clamped;
+        resetAndCompute(true);
+      };
+
+      el('amountRange').addEventListener('input', (e) => syncAmount(e.target.value));
+      el('amountInput').addEventListener('change', (e) => syncAmount(e.target.value));
+
+      el('addCoinBtn').addEventListener('click', () => {
+        const inp = el('customCoinInput');
+        const val = parseInt(inp.value, 10);
+        if (!val || val < 1 || val > 50) return;
+        if (!state.allCoins.includes(val)) state.allCoins.push(val);
+        state.selectedCoins.add(val);
+        inp.value = '';
+        resetAndCompute(true);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const coins = btn.dataset.coins.split(',').map(Number);
+          const amt = Number(btn.dataset.amount);
+          coins.forEach(c => { if (!state.allCoins.includes(c)) state.allCoins.push(c); });
+          state.selectedCoins = new Set(coins);
+          state.amount = amt;
+          el('amountRange').value = amt;
+          el('amountInput').value = amt;
+          el('amountDisplay').textContent = amt;
+          resetAndCompute(true);
+        });
+      });
+
+      el('calcAllBtn').addEventListener('click', () => resetAndCompute(true));
+      el('animateBtn').addEventListener('click', startAnimation);
+      el('stepBtn').addEventListener('click', () => {
+        stopTimer();
+        el('pauseBtn').disabled = true;
+        if (state.stepIndex >= state.steps.length - 1) {
+          state.dp = Array(state.amount + 1).fill(0);
+          state.dp[0] = 1;
+          state.stepIndex = -1;
+        }
+        advanceOneStep();
+      });
+      el('pauseBtn').addEventListener('click', () => {
+        state.isPaused = !state.isPaused;
+        el('pauseBtn').textContent = state.isPaused ? 'Resume' : 'Pause';
+      });
+      el('resetBtn').addEventListener('click', () => resetAndCompute(false));
+
+      el('speedBtn').addEventListener('click', () => {
+        state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 0.5 : 1;
+        el('speedBtn').textContent = `Speed: ${state.speed}x`;
+        if (state.timer && !state.isPaused) startAnimation();
+      });
+
+      // View Tabs
+      el('tab1d').addEventListener('click', () => {
+        el('tab1d').classList.add('active');
+        el('tab2d').classList.remove('active');
+        el('view1d').classList.remove('hidden');
+        el('view2d').classList.add('hidden');
+      });
+      el('tab2d').addEventListener('click', () => {
+        el('tab2d').classList.add('active');
+        el('tab1d').classList.remove('active');
+        el('view2d').classList.remove('hidden');
+        el('view1d').classList.add('hidden');
+      });
+
+      // Initial boot
+      resetAndCompute(true);
+    })();
+  </script>
+</body>
+</html>

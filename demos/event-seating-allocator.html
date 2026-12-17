@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Seating Allocator — 05 · C / C++</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --surface: rgba(15, 21, 34, 0.78);
+      --surface-solid: #0f1522;
+      --surface-2: rgba(22, 30, 48, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(249, 115, 22, 0.35);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --orange: #f97316;
+      --amber: #fb923c;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --indigo: #6366f1;
+      --cyan: #22d3ee;
+      --radius: 16px;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 60% 45% at 12% 0%, rgba(249, 115, 22, 0.14), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 90% 8%, rgba(99, 102, 241, 0.12), transparent 55%),
+        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(16, 185, 129, 0.07), transparent 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Glass Card */
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* Header */
+    .header {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-color: rgba(249, 115, 22, 0.22);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(251, 146, 60, 0.08));
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(249, 115, 22, 0.22);
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(249, 115, 22, 0.4);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title {
+      font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .title span {
+      background: linear-gradient(90deg, var(--orange), #fdba74);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Live Metrics Strip */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: rgba(10, 13, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+    .metric-value {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .metric-card.available .metric-value { color: var(--emerald); }
+    .metric-card.allocated .metric-value { color: var(--amber); }
+    .metric-card.vip .metric-value { color: #c084fc; }
+    .metric-card.conflicts .metric-value { color: var(--rose); }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Auditorium Canvas */
+    .map-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+    .dot-available { background: #162033; border-color: rgba(148, 163, 184, 0.35); }
+    .dot-selected { background: rgba(249, 115, 22, 0.16); border-color: var(--orange); box-shadow: 0 0 8px rgba(249, 115, 22, 0.45); }
+    .dot-allocated { background: rgba(16, 185, 129, 0.85); border-color: #34d399; }
+    .dot-vip-alloc { background: rgba(249, 115, 22, 0.9); border-color: #fdba74; }
+    .dot-blocked {
+      background: repeating-linear-gradient(-45deg, #1e293b, #1e293b 3px, #334155 3px, #334155 6px);
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .auditorium-wrap {
+      background: rgba(8, 11, 18, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 24px 18px 20px;
+      overflow-x: auto;
+    }
+
+    .stage-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .stage {
+      width: min(82%, 560px);
+      height: 44px;
+      border-radius: 0 0 50% 50% / 0 0 100% 100%;
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.32), rgba(249, 115, 22, 0.06));
+      border-top: 3px solid var(--orange);
+      border-bottom: 1px solid rgba(251, 146, 60, 0.35);
+      box-shadow: 0 12px 35px rgba(249, 115, 22, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: #fed7aa;
+      text-shadow: 0 0 12px rgba(249, 115, 22, 0.65);
+    }
+
+    .seating-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 600px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .seat-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 22px 1.6fr 22px 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .row-letter {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      width: 18px;
+    }
+    .tier-pill {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tier-vip { color: #fdba74; background: rgba(249, 115, 22, 0.16); border: 1px solid rgba(249, 115, 22, 0.4); }
+    .tier-premium { color: #a5b4fc; background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(99, 102, 241, 0.4); }
+    .tier-standard { color: #94a3b8; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    .seat-section {
+      display: grid;
+      gap: 7px;
+    }
+    .sec-left, .sec-right { grid-template-columns: repeat(3, 1fr); }
+    .sec-center { grid-template-columns: repeat(4, 1fr); }
+
+    .aisle {
+      height: 100%;
+      border-left: 1px dashed rgba(148, 163, 184, 0.12);
+      border-right: 1px dashed rgba(148, 163, 184, 0.12);
+      border-radius: 4px;
+    }
+
+    /* Seat Button */
+    .seat {
+      position: relative;
+      height: 44px;
+      border-radius: 10px 10px 6px 6px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: linear-gradient(180deg, #1b263b, #11192a);
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .seat::after {
+      content: '';
+      position: absolute;
+      bottom: 3px;
+      left: 20%;
+      right: 20%;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .seat.available:hover {
+      transform: translateY(-2px);
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.35);
+      color: #fff;
+    }
+
+    .seat.selected {
+      background: rgba(249, 115, 22, 0.2);
+      border-color: var(--orange);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(249, 115, 22, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .seat.allocated {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.92));
+      border-color: #6ee7b7;
+      color: #052e16;
+      font-weight: 700;
+    }
+    .seat.allocated.tier-vip-seat {
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.95), rgba(234, 88, 12, 0.95));
+      border-color: #fed7aa;
+      color: #270e02;
+    }
+    .seat.allocated:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .seat.blocked {
+      background: repeating-linear-gradient(-45deg, #161d2b, #161d2b 5px, #232d42 5px, #232d42 10px);
+      border-color: rgba(100, 116, 139, 0.35);
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    /* Pulse highlight for newly auto-allocated seats */
+    @keyframes allocGlow {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.95); }
+      45% { transform: scale(1.1); box-shadow: 0 0 24px 6px rgba(249, 115, 22, 0.7); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+    }
+    .seat.just-allocated {
+      animation: allocGlow 0.9s ease-out 2;
+      z-index: 5;
+    }
+
+    @keyframes conflictShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    .seat.conflict-flash {
+      animation: conflictShake 0.4s ease;
+      box-shadow: 0 0 22px 4px rgba(244, 63, 94, 0.85) !important;
+      border-color: var(--rose) !important;
+      z-index: 6;
+    }
+
+    .aisle-labels {
+      display: grid;
+      grid-template-columns: 78px 1fr 22px 1.6fr 22px 1fr;
+      gap: 8px;
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
+    /* Selected seats quick action bar */
+    .selection-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(249, 115, 22, 0.1);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      font-size: 12.5px;
+    }
+    .selection-bar.hidden { display: none; }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(8, 11, 18, 0.9);
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(8, 11, 18, 0.55);
+      border: 1px solid var(--border);
+    }
+    .toggle-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #273248;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .slider {
+      background: var(--orange);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.5);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(249, 115, 22, 0.35);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 26px rgba(249, 115, 22, 0.55);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Terminal Activity Log */
+    .log-panel {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .terminal {
+      background: #06090f;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 12px 14px;
+      height: 195px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-entry {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      line-height: 1.45;
+    }
+    .log-time { color: var(--text-dim); flex-shrink: 0; font-size: 11px; }
+    .log-tag {
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .tag-alloc { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+    .tag-conflict { color: #fda4af; background: rgba(244, 63, 94, 0.18); }
+    .tag-release { color: #fdba74; background: rgba(249, 115, 22, 0.16); }
+    .tag-info { color: #93c5fd; background: rgba(99, 102, 241, 0.16); }
+    .log-msg { color: #e2e8f0; word-break: break-word; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      background: #131a29;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #fff;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: slideIn 0.22s ease;
+    }
+    .toast.success { border-color: rgba(16, 185, 129, 0.6); }
+    .toast.error { border-color: rgba(244, 63, 94, 0.7); background: #220f17; }
+    .toast.warning { border-color: rgba(249, 115, 22, 0.65); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Booking Details Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.76);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 410px;
+      background: #0f1626;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: rgba(6, 9, 15, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .modal-kv span {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+    .modal-kv strong {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: #fff;
+    }
+
+    /* Responsive */
+    @media (max-width: 1060px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .metrics-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 600px) {
+      .app-shell { padding: 12px 12px 24px; }
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+<style>
+/* Portfolio integration: motion polish */
+@keyframes portfolioFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes portfolioGlow { 0%,100% { box-shadow: 0 12px 36px rgba(0,0,0,.35); } 50% { box-shadow: 0 16px 42px rgba(0,0,0,.48), 0 0 22px var(--motion-glow, rgba(99,102,241,.12)); } }
+body { animation: portfolioFadeUp .55s ease both; }
+.app-shell > * { animation: portfolioFadeUp .65s cubic-bezier(.2,.7,.2,1) both; }
+.app-shell > *:nth-child(2) { animation-delay: .06s; }
+.app-shell > *:nth-child(3) { animation-delay: .12s; }
+.app-shell > *:nth-child(4) { animation-delay: .18s; }
+.glass, .panel, .kpi-card, .metric-card, .metric, .stat-card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.glass:hover, .panel:hover, .kpi-card:hover, .metric-card:hover, .metric:hover, .stat-card:hover { transform: translateY(-3px); }
+button, .btn, input, select { transition-duration: .2s; }
+.portfolio-return {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:min(1480px, calc(100% - 40px)); margin:14px auto 0; padding:11px 15px;
+  border:1px solid rgba(148,163,184,.18); border-radius:12px;
+  background:rgba(10,12,18,.92); color:#e5e7eb; text-decoration:none;
+  font:600 12px/1.4 Inter,system-ui,sans-serif; letter-spacing:.02em;
+  box-shadow:0 8px 24px rgba(0,0,0,.22); transition: border-color .2s, transform .2s, background .2s;
+}
+.portfolio-return:hover { border-color:rgba(129,140,248,.65); transform:translateY(-2px); background:#11131d; }
+.portfolio-return span:last-child { color:#a5b4fc; }
+@media (max-width: 600px) {
+  .portfolio-return { width:calc(100% - 24px); margin:10px auto 0; padding:10px 12px; font-size:11px; }
+  .app-shell { padding-top:12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+}
+</style></head>
+<body>
+  <a class="portfolio-return" href="../projects.html"><span>← Back to Prottoy’s Portfolio</span><span>PROJECT UI · EVENT SEATING ALLOCATOR</span></a>
+  <div class="app-shell">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="glass header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" />
+              <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0v5Z" />
+              <path d="M5 18v2" />
+              <path d="M19 18v2" />
+            </svg>
+          </div>
+          <div>
+            <div class="badge">05 · C / C++</div>
+            <h1 class="title">Event <span>Seating Allocator</span></h1>
+            <p class="subtitle">Smart seat availability &amp; conflict-free allocation logic for events.</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="loadSampleBtn" class="btn btn-secondary btn-sm">Load Sample Event</button>
+          <button id="resetAllBtn" class="btn btn-danger btn-sm">Reset All Seats</button>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-card">
+          <span class="metric-label">Total Seats</span>
+          <span class="metric-value" id="metricTotal">60</span>
+        </div>
+        <div class="metric-card available">
+          <span class="metric-label">Available</span>
+          <span class="metric-value" id="metricAvailable">0</span>
+        </div>
+        <div class="metric-card allocated">
+          <span class="metric-label">Allocated</span>
+          <span class="metric-value" id="metricAllocated">0</span>
+        </div>
+        <div class="metric-card vip">
+          <span class="metric-label">VIP Occupied</span>
+          <span class="metric-value" id="metricVip">0</span>
+        </div>
+        <div class="metric-card conflicts">
+          <span class="metric-label">Conflicts Prevented</span>
+          <span class="metric-value" id="metricConflicts">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="workspace">
+
+      <!-- Auditorium Seating Map -->
+      <section class="glass map-panel">
+        <div class="map-header">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <path d="M3 9h18M9 21V9" />
+            </svg>
+            Auditorium Seating Map
+          </h2>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot dot-available"></span>Available</span>
+            <span class="legend-item"><span class="legend-dot dot-selected"></span>Selected</span>
+            <span class="legend-item"><span class="legend-dot dot-allocated"></span>Allocated</span>
+            <span class="legend-item"><span class="legend-dot dot-vip-alloc"></span>VIP Booked</span>
+            <span class="legend-item"><span class="legend-dot dot-blocked"></span>Blocked</span>
+          </div>
+        </div>
+
+        <div class="auditorium-wrap">
+          <div class="stage-container">
+            <div class="stage">MAIN STAGE</div>
+          </div>
+
+          <div class="seating-grid" id="seatingGrid"></div>
+
+          <div class="aisle-labels">
+            <span></span>
+            <span>Left Wing (1–3)</span>
+            <span></span>
+            <span>Center Wing (4–7)</span>
+            <span></span>
+            <span>Right Wing (8–10)</span>
+          </div>
+        </div>
+
+        <div class="selection-bar hidden" id="selectionBar">
+          <div>
+            <strong style="color:#fdba74; font-family:var(--mono);" id="selectedCountLabel">0 seats</strong>
+            <span style="color:var(--text-muted);" id="selectedListLabel">selected</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="bookSelectedBtn" class="btn btn-primary btn-sm">Book Selected</button>
+            <button id="clearSelectionBtn" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Control Panel Sidebar -->
+      <aside class="sidebar">
+        <!-- Quick Booking / Group Allocation -->
+        <div class="glass panel">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <line x1="19" y1="8" x2="19" y2="14" />
+              <line x1="22" y1="11" x2="16" y2="11" />
+            </svg>
+            Group Allocation Engine
+          </h2>
+
+          <div class="field">
+            <label for="groupNameInput">Attendee / Group Name</label>
+            <input id="groupNameInput" class="input" type="text" placeholder="e.g., Tanvir &amp; Team" maxlength="32" />
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="seatCountSelect">Seats Needed</label>
+              <select id="seatCountSelect" class="select">
+                <option value="1">1 Seat</option>
+                <option value="2">2 Seats</option>
+                <option value="3" selected>3 Seats</option>
+                <option value="4">4 Seats</option>
+                <option value="5">5 Seats</option>
+                <option value="6">6 Seats</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tierSelect">Preferred Tier</label>
+              <select id="tierSelect" class="select">
+                <option value="Any">Any Tier</option>
+                <option value="VIP">VIP (Rows A–B)</option>
+                <option value="Premium">Premium (Rows C–D)</option>
+                <option value="Standard">Standard (Rows E–F)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <span class="toggle-label">Keep Group Together (Contiguous)</span>
+            <label class="switch">
+              <input type="checkbox" id="contiguousToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <button id="autoAllocateBtn" class="btn btn-primary" style="width:100%;">
+            Auto-Allocate Best Seats
+          </button>
+        </div>
+
+        <!-- Conflict Simulator -->
+        <div class="glass panel" style="border-color: rgba(244, 63, 94, 0.25);">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            Conflict Simulator
+          </h2>
+          <p style="font-size:12px; color:var(--text-muted);">
+            Test double-booking prevention by directly targeting an occupied or blocked seat ID (e.g., <code style="color:#fda4af; font-family:var(--mono);">A1</code>).
+          </p>
+          <div class="row-2" style="grid-template-columns: 110px 1fr;">
+            <input id="manualSeatInput" class="input" type="text" placeholder="A1" maxlength="3" style="font-family:var(--mono); text-transform:uppercase; text-align:center;" />
+            <button id="directBookBtn" class="btn btn-danger">Attempt Direct Booking</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==================== ACTIVITY LOG ==================== -->
+    <section class="glass log-panel">
+      <div class="log-header">
+        <h2 class="section-title" style="font-size:0.9rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2">
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" y1="19" x2="20" y2="19" />
+          </svg>
+          Allocation &amp; Conflict Log
+        </h2>
+        <button id="clearLogBtn" class="btn btn-secondary btn-sm">Clear Log</button>
+      </div>
+      <div class="terminal" id="activityLog"></div>
+    </section>
+
+  </div>
+
+  <!-- Booking Detail Modal -->
+  <div class="modal-backdrop" id="seatModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="section-title" id="modalTitle">Seat Details</h3>
+        <button id="closeModalBtn" class="btn btn-secondary btn-sm" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-grid">
+        <div class="modal-kv"><span>Seat ID</span><strong id="modalSeatId">—</strong></div>
+        <div class="modal-kv"><span>Tier</span><strong id="modalTier">—</strong></div>
+        <div class="modal-kv" style="grid-column: span 2;"><span>Occupant / Group</span><strong id="modalOccupant">—</strong></div>
+        <div class="modal-kv" style="grid-column: span 2;"><span>Allocated At</span><strong id="modalTime">—</strong></div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button id="modalCloseSecondary" class="btn btn-secondary btn-sm">Close</button>
+        <button id="releaseSeatBtn" class="btn btn-danger btn-sm">Release / Cancel Seat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (() => {
+      const ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      const BLOCKED_DEFAULT = new Set(['C10', 'F1']);
+
+      let seats = new Map();
+      let selectedSeats = new Set();
+      let conflictsPrevented = 0;
+      let activeModalSeatId = null;
+
+      // DOM elements
+      const gridEl = document.getElementById('seatingGrid');
+      const logEl = document.getElementById('activityLog');
+      const toastContainer = document.getElementById('toastContainer');
+      const selectionBar = document.getElementById('selectionBar');
+      const modal = document.getElementById('seatModal');
+
+      const getTier = (row) => {
+        if (row === 'A' || row === 'B') return 'VIP';
+        if (row === 'C' || row === 'D') return 'Premium';
+        return 'Standard';
+      };
+
+      const nowTime = () => new Date().toLocaleTimeString([], { hour12: false });
+
+      function initSeats() {
+        seats.clear();
+        selectedSeats.clear();
+        for (const row of ROWS) {
+          for (const col of COLS) {
+            const id = `${row}${col}`;
+            const status = BLOCKED_DEFAULT.has(id) ? 'blocked' : 'available';
+            seats.set(id, {
+              id,
+              row,
+              col,
+              tier: getTier(row),
+              status,
+              occupant: status === 'blocked' ? 'Maintenance' : null,
+              timestamp: status === 'blocked' ? nowTime() : null
+            });
+          }
+        }
+      }
+
+      function addLog(tag, message) {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const tagClass = {
+          ALLOC: 'tag-alloc',
+          CONFLICT: 'tag-conflict',
+          RELEASE: 'tag-release',
+          INFO: 'tag-info'
+        }[tag] || 'tag-info';
+
+        entry.innerHTML = `
+          <span class="log-time">[${nowTime()}]</span>
+          <span class="log-tag ${tagClass}">${tag}</span>
+          <span class="log-msg">${escapeHtml(message)}</span>
+        `;
+        logEl.prepend(entry);
+      }
+
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        const icon = type === 'error' ? '⚠' : type === 'success' ? '✓' : '•';
+        toast.innerHTML = `<span style="font-weight:700;">${icon}</span><span>${escapeHtml(message)}</span>`;
+        toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateX(16px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function updateMetrics() {
+        let available = 0, allocated = 0, vipOcc = 0;
+        for (const s of seats.values()) {
+          if (s.status === 'available') available++;
+          if (s.status === 'allocated') {
+            allocated++;
+            if (s.tier === 'VIP') vipOcc++;
+          }
+        }
+        document.getElementById('metricTotal').textContent = seats.size;
+        document.getElementById('metricAvailable').textContent = available;
+        document.getElementById('metricAllocated').textContent = allocated;
+        document.getElementById('metricVip').textContent = vipOcc;
+        document.getElementById('metricConflicts').textContent = conflictsPrevented;
+      }
+
+      function updateSelectionBar() {
+        if (selectedSeats.size === 0) {
+          selectionBar.classList.add('hidden');
+          return;
+        }
+        selectionBar.classList.remove('hidden');
+        const list = Array.from(selectedSeats).sort(sortSeatIds);
+        document.getElementById('selectedCountLabel').textContent = `${list.length} seat${list.length > 1 ? 's' : ''}`;
+        document.getElementById('selectedListLabel').textContent = `(${list.join(', ')}) selected`;
+      }
+
+      function sortSeatIds(a, b) {
+        const ra = a[0], rb = b[0];
+        if (ra !== rb) return ra.localeCompare(rb);
+        return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
+      }
+
+      function renderGrid(animatedIds = []) {
+        const animSet = new Set(animatedIds);
+        gridEl.innerHTML = '';
+
+        for (const row of ROWS) {
+          const tier = getTier(row);
+          const tierClass = tier === 'VIP' ? 'tier-vip' : tier === 'Premium' ? 'tier-premium' : 'tier-standard';
+
+          const rowEl = document.createElement('div');
+          rowEl.className = 'seat-row';
+
+          const meta = document.createElement('div');
+          meta.className = 'row-meta';
+          meta.innerHTML = `<span class="row-letter">${row}</span><span class="tier-pill ${tierClass}">${tier}</span>`;
+          rowEl.appendChild(meta);
+
+          const wings = [
+            { cols: [1, 2, 3], cls: 'sec-left' },
+            { cols: [4, 5, 6, 7], cls: 'sec-center' },
+            { cols: [8, 9, 10], cls: 'sec-right' }
+          ];
+
+          wings.forEach((wing, idx) => {
+            const sec = document.createElement('div');
+            sec.className = `seat-section ${wing.cls}`;
+            for (const col of wing.cols) {
+              const id = `${row}${col}`;
+              const s = seats.get(id);
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.dataset.seatId = id;
+              btn.className = `seat ${s.status}`;
+              if (s.status === 'allocated' && s.tier === 'VIP') btn.classList.add('tier-vip-seat');
+              if (selectedSeats.has(id)) btn.classList.add('selected');
+              if (animSet.has(id)) btn.classList.add('just-allocated');
+
+              btn.textContent = s.status === 'blocked' ? '✕' : id;
+              btn.title = s.status === 'allocated'
+                ? `${id} (${s.tier}) — Booked by ${s.occupant}`
+                : s.status === 'blocked'
+                  ? `${id} — Blocked / Maintenance`
+                  : `${id} (${s.tier}) — Available`;
+
+              btn.addEventListener('click', () => handleSeatClick(id));
+              sec.appendChild(btn);
+            }
+            rowEl.appendChild(sec);
+            if (idx < 2) {
+              const aisle = document.createElement('div');
+              aisle.className = 'aisle';
+              rowEl.appendChild(aisle);
+            }
+          });
+
+          gridEl.appendChild(rowEl);
+        }
+
+        updateMetrics();
+        updateSelectionBar();
+      }
+
+      function handleSeatClick(id) {
+        const s = seats.get(id);
+        if (!s) return;
+
+        if (s.status === 'blocked') {
+          conflictsPrevented++;
+          updateMetrics();
+          flashSeatConflict(id);
+          addLog('CONFLICT', `Seat ${id} is blocked for maintenance. Allocation denied.`);
+          showToast(`Seat ${id} is blocked for maintenance.`, 'error');
+          return;
+        }
+
+        if (s.status === 'allocated') {
+          openSeatModal(s);
+          return;
+        }
+
+        if (selectedSeats.has(id)) selectedSeats.delete(id);
+        else selectedSeats.add(id);
+        renderGrid();
+      }
+
+      function flashSeatConflict(id) {
+        const el = gridEl.querySelector(`[data-seat-id="${id}"]`);
+        if (!el) return;
+        el.classList.remove('conflict-flash');
+        void el.offsetWidth;
+        el.classList.add('conflict-flash');
+      }
+
+      function openSeatModal(s) {
+        activeModalSeatId = s.id;
+        document.getElementById('modalSeatId').textContent = s.id;
+        document.getElementById('modalTier').textContent = s.tier;
+        document.getElementById('modalOccupant').textContent = s.occupant || 'Unknown';
+        document.getElementById('modalTime').textContent = s.timestamp || '—';
+        modal.classList.add('open');
+      }
+
+      function closeModal() {
+        modal.classList.remove('open');
+        activeModalSeatId = null;
+      }
+
+      function allocateSeatIds(ids, occupant) {
+        const ts = nowTime();
+        for (const id of ids) {
+          const s = seats.get(id);
+          s.status = 'allocated';
+          s.occupant = occupant;
+          s.timestamp = ts;
+          selectedSeats.delete(id);
+        }
+        renderGrid(ids);
+      }
+
+      // Contiguous / Best-Fit Algorithm
+      function findBestSeats(count, preferredTier, keepTogether) {
+        const candidateRows = ROWS.filter(r => preferredTier === 'Any' || getTier(r) === preferredTier);
+
+        if (keepTogether) {
+          // Prefer center wing seats first within each row
+          let bestBlock = null;
+          let bestScore = Infinity;
+
+          for (const r of candidateRows) {
+            for (let start = 1; start <= 10 - count + 1; start++) {
+              const block = [];
+              let valid = true;
+              for (let c = start; c < start + count; c++) {
+                const id = `${r}${c}`;
+                if (seats.get(id).status !== 'available') {
+                  valid = false;
+                  break;
+                }
+                block.push(id);
+              }
+              if (valid) {
+                // Score favors center alignment (col 5.5) and avoids splitting aisles if possible
+                const mid = start + (count - 1) / 2;
+                const crossesLeftAisle = start <= 3 && start + count - 1 >= 4;
+                const crossesRightAisle = start <= 7 && start + count - 1 >= 8;
+                const aislePenalty = (crossesLeftAisle ? 10 : 0) + (crossesRightAisle ? 10 : 0);
+                const score = Math.abs(mid - 5.5) + aislePenalty;
+                if (score < bestScore) {
+                  bestScore = score;
+                  bestBlock = block;
+                }
+              }
+            }
+            if (bestBlock && bestScore < 10) return bestBlock;
+          }
+          return bestBlock;
+        }
+
+        // Non-contiguous best available
+        const available = [];
+        for (const r of candidateRows) {
+          for (const c of COLS) {
+            const id = `${r}${c}`;
+            if (seats.get(id).status === 'available') available.push(id);
+          }
+        }
+        if (available.length < count) return null;
+        return available.slice(0, count);
+      }
+
+      // Load realistic sample event
+      function loadSampleEvent() {
+        initSeats();
+        allocateSeatIds(['A4', 'A5', 'A6', 'A7'], 'Keynote Speakers');
+        allocateSeatIds(['B1', 'B2'], 'Sponsor Desk');
+        allocateSeatIds(['C5', 'C6', 'C7'], 'Faculty Panel');
+        allocateSeatIds(['D2', 'D3', 'D4'], 'UIU Robotics Club');
+        allocateSeatIds(['E4', 'E5'], 'Media Team');
+        addLog('INFO', 'Loaded sample event bookings across VIP, Premium, and Standard tiers.');
+        showToast('Sample event loaded (14 seats allocated).', 'success');
+      }
+
+      // Event Listeners
+      document.getElementById('autoAllocateBtn').addEventListener('click', () => {
+        const nameInput = document.getElementById('groupNameInput');
+        const occupant = nameInput.value.trim() || `Guest Group ${Math.floor(100 + Math.random() * 900)}`;
+        const count = parseInt(document.getElementById('seatCountSelect').value, 10);
+        const tier = document.getElementById('tierSelect').value;
+        const contiguous = document.getElementById('contiguousToggle').checked;
+
+        const chosen = findBestSeats(count, tier, contiguous);
+        if (!chosen) {
+          conflictsPrevented++;
+          updateMetrics();
+          addLog('CONFLICT', `Unable to allocate ${count} ${contiguous ? 'contiguous ' : ''}seat(s) in ${tier} tier for "${occupant}".`);
+          showToast(`No matching ${count}-seat block available in ${tier} tier.`, 'error');
+          return;
+        }
+
+        allocateSeatIds(chosen, occupant);
+        addLog('ALLOC', `Allocated ${chosen.join(', ')} to "${occupant}" (${tier}, contiguous=${contiguous}).`);
+        showToast(`Allocated ${chosen.join(', ')} to ${occupant}!`, 'success');
+        nameInput.value = '';
+      });
+
+      document.getElementById('bookSelectedBtn').addEventListener('click', () => {
+        if (selectedSeats.size === 0) return;
+        const occupant = document.getElementById('groupNameInput').value.trim() || 'Manual Selection';
+        const list = Array.from(selectedSeats).sort(sortSeatIds);
+        allocateSeatIds(list, occupant);
+        addLog('ALLOC', `Manually allocated ${list.join(', ')} to "${occupant}".`);
+        showToast(`Booked ${list.join(', ')} for ${occupant}.`, 'success');
+        document.getElementById('groupNameInput').value = '';
+      });
+
+      document.getElementById('clearSelectionBtn').addEventListener('click', () => {
+        selectedSeats.clear();
+        renderGrid();
+      });
+
+      document.getElementById('directBookBtn').addEventListener('click', () => {
+        const raw = document.getElementById('manualSeatInput').value.trim().toUpperCase();
+        if (!seats.has(raw)) {
+          showToast(`Invalid seat ID "${raw || '(empty)'}". Use A1–F10.`, 'warning');
+          addLog('CONFLICT', `Invalid seat ID lookup: "${raw || 'empty'}".`);
+          return;
+        }
+        const s = seats.get(raw);
+        if (s.status !== 'available') {
+          conflictsPrevented++;
+          updateMetrics();
+          flashSeatConflict(raw);
+          const reason = s.status === 'blocked' ? 'blocked for maintenance' : `already occupied by "${s.occupant}"`;
+          addLog('CONFLICT', `Double-booking prevented on ${raw} (${reason}).`);
+          showToast(`Conflict prevented! Seat ${raw} is ${reason}.`, 'error');
+          return;
+        }
+        allocateSeatIds([raw], 'Direct Booking');
+        addLog('ALLOC', `Direct booking succeeded for seat ${raw}.`);
+        showToast(`Seat ${raw} booked successfully.`, 'success');
+      });
+
+      document.getElementById('releaseSeatBtn').addEventListener('click', () => {
+        if (!activeModalSeatId) return;
+        const s = seats.get(activeModalSeatId);
+        const prevOccupant = s.occupant;
+        s.status = 'available';
+        s.occupant = null;
+        s.timestamp = null;
+        addLog('RELEASE', `Released seat ${s.id} (previously held by "${prevOccupant}").`);
+        showToast(`Seat ${s.id} is now available.`, 'warning');
+        closeModal();
+        renderGrid();
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('modalCloseSecondary').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+      document.getElementById('loadSampleBtn').addEventListener('click', loadSampleEvent);
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        conflictsPrevented = 0;
+        initSeats();
+        renderGrid();
+        addLog('INFO', 'All seats reset to default availability (C10 & F1 remain blocked).');
+        showToast('All seats have been reset.', 'info');
+      });
+
+      document.getElementById('clearLogBtn').addEventListener('click', () => {
+        logEl.innerHTML = '';
+        addLog('INFO', 'Activity log cleared.');
+      });
+
+      // Boot with sample event
+      loadSampleEvent();
+    })();
+  </script>
+</body>
+</html>

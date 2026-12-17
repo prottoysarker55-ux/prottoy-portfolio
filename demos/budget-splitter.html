@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Splitter — 07 · C / C++ · Priority Allocation</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --surface: rgba(17, 24, 39, 0.78);
+      --surface-solid: #111827;
+      --surface-2: rgba(15, 23, 42, 0.9);
+      --border: rgba(96, 165, 250, 0.18);
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --blue: #3b82f6;
+      --blue-light: #60a5fa;
+      --sky: #0ea5e9;
+      --cyan: #22d3ee;
+
+      --critical: #f43f5e;
+      --high: #f97316;
+      --medium: #eab308;
+      --low: #10b981;
+
+      --radius: 16px;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(59, 130, 246, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.045) 1px, transparent 1px),
+        radial-gradient(ellipse 65% 45% at 10% 0%, rgba(59, 130, 246, 0.18), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 92% 8%, rgba(14, 165, 233, 0.15), transparent 55%),
+        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(96, 165, 250, 0.08), transparent 60%);
+      background-size: 36px 36px, 36px 36px, auto, auto, auto;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* ==================== HEADER ==================== */
+    .header {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-color: rgba(59, 130, 246, 0.28);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .num-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.45);
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--blue-light);
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      margin-bottom: 4px;
+    }
+
+    .title {
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .title span {
+      background: linear-gradient(90deg, var(--blue-light), var(--sky), #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.38);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 26px rgba(14, 165, 233, 0.58);
+      filter: brightness(1.06);
+    }
+
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.82);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .btn-ghost:hover {
+      border-color: var(--blue-light);
+      color: #fff;
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .btn-preset {
+      background: rgba(59, 130, 246, 0.1);
+      color: #bfdbfe;
+      border-color: rgba(96, 165, 250, 0.3);
+      font-size: 12px;
+      padding: 7px 12px;
+    }
+    .btn-preset:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--blue-light);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.28);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.32);
+    }
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.24);
+      color: #fff;
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    /* ==================== KPI STRIP ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-color: var(--border-subtle);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--kpi-accent, var(--blue)), transparent);
+      opacity: 0.75;
+    }
+    .kpi-card.blue { --kpi-accent: var(--blue-light); }
+    .kpi-card.sky { --kpi-accent: var(--sky); }
+    .kpi-card.green { --kpi-accent: var(--low); }
+    .kpi-card.rose { --kpi-accent: var(--critical); }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+      font-weight: 800;
+      color: #fff;
+    }
+    .kpi-card.blue .kpi-value { color: #93c5fd; }
+    .kpi-card.sky .kpi-value { color: #7dd3fc; }
+    .kpi-card.green .kpi-value { color: #6ee7b7; }
+    .kpi-card.rose .kpi-value { color: #fda4af; }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* ==================== WORKSPACE GRID ==================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .input, .select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(10, 13, 20, 0.88);
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input.mono { font-family: var(--mono); }
+    .input:focus, .select:focus {
+      border-color: var(--blue-light);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+    .select option { background: #0f172a; color: #f8fafc; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Currency Segmented Control */
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(10, 13, 20, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      padding: 7px 6px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: rgba(59, 130, 246, 0.24);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.5);
+    }
+
+    /* Mode Toggle */
+    .mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mode-card {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(10, 13, 20, 0.65);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .mode-card strong {
+      display: block;
+      font-size: 12.5px;
+      color: #e2e8f0;
+      margin-bottom: 2px;
+    }
+    .mode-card span {
+      display: block;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .mode-card.active {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: var(--blue-light);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.2);
+    }
+    .mode-card.active strong { color: #fff; }
+
+    /* Priority Tags */
+    .prio-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .prio-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .prio-Critical { color: #fda4af; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); }
+    .prio-Critical .prio-dot { background: var(--critical); }
+    .prio-High { color: #fdba74; background: rgba(249, 115, 22, 0.15); border: 1px solid rgba(249, 115, 22, 0.4); }
+    .prio-High .prio-dot { background: var(--high); }
+    .prio-Medium { color: #fde047; background: rgba(234, 179, 8, 0.14); border: 1px solid rgba(234, 179, 8, 0.4); }
+    .prio-Medium .prio-dot { background: var(--medium); }
+    .prio-Low { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .prio-Low .prio-dot { background: var(--low); }
+
+    /* Visual Breakdown Grid */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 20px;
+      align-items: center;
+    }
+
+    .donut-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 0 auto;
+    }
+    .donut-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .donut-seg {
+      fill: none;
+      stroke-width: 28;
+      cursor: pointer;
+      transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  stroke-width 0.18s ease,
+                  opacity 0.18s ease;
+    }
+    .donut-seg:hover {
+      stroke-width: 34;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 20px;
+    }
+    .donut-center-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    .donut-center-val {
+      font-family: var(--mono);
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 2px;
+    }
+    .donut-center-sub {
+      font-size: 11px;
+      color: var(--blue-light);
+      margin-top: 2px;
+    }
+
+    /* Progress Bars */
+    .bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bar-item {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(10, 13, 20, 0.65);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .bar-item:hover, .bar-item.hovered {
+      border-color: rgba(96, 165, 250, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+    }
+    .bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bar-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: #fff;
+    }
+    .bar-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .bar-nums {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .bar-nums strong { color: #fff; }
+    .bar-track {
+      position: relative;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+    }
+    .status-ok { color: #6ee7b7; }
+    .status-warn { color: #fde047; }
+    .status-short { color: #fda4af; }
+
+    /* Category Manager Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(10, 13, 20, 0.55);
+    }
+    table.cat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 620px;
+    }
+    table.cat-table th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.8);
+    }
+    table.cat-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      vertical-align: middle;
+    }
+    table.cat-table tr:last-child td { border-bottom: none; }
+    table.cat-table tr:hover td { background: rgba(59, 130, 246, 0.05); }
+    .num-col { font-family: var(--mono); text-align: right; white-space: nowrap; }
+    .actions-col { text-align: right; white-space: nowrap; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      background: #0f172a;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+    }
+    .code-box {
+      background: #06090f;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      color: #cbd5e1;
+      white-space: pre;
+    }
+    .kw { color: #c084fc; }
+    .ty { color: #38bdf8; }
+    .fn { color: #60a5fa; }
+    .nu { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .breakdown-grid { grid-template-columns: 1fr; }
+      .app-shell { padding: 12px 12px 28px; }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .row-2, .mode-group { grid-template-columns: 1fr; }
+    }
+  </style>
+<style>
+/* Portfolio integration: motion polish */
+@keyframes portfolioFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes portfolioGlow { 0%,100% { box-shadow: 0 12px 36px rgba(0,0,0,.35); } 50% { box-shadow: 0 16px 42px rgba(0,0,0,.48), 0 0 22px var(--motion-glow, rgba(99,102,241,.12)); } }
+body { animation: portfolioFadeUp .55s ease both; }
+.app-shell > * { animation: portfolioFadeUp .65s cubic-bezier(.2,.7,.2,1) both; }
+.app-shell > *:nth-child(2) { animation-delay: .06s; }
+.app-shell > *:nth-child(3) { animation-delay: .12s; }
+.app-shell > *:nth-child(4) { animation-delay: .18s; }
+.glass, .panel, .kpi-card, .metric-card, .metric, .stat-card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.glass:hover, .panel:hover, .kpi-card:hover, .metric-card:hover, .metric:hover, .stat-card:hover { transform: translateY(-3px); }
+button, .btn, input, select { transition-duration: .2s; }
+.portfolio-return {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:min(1480px, calc(100% - 40px)); margin:14px auto 0; padding:11px 15px;
+  border:1px solid rgba(148,163,184,.18); border-radius:12px;
+  background:rgba(10,12,18,.92); color:#e5e7eb; text-decoration:none;
+  font:600 12px/1.4 Inter,system-ui,sans-serif; letter-spacing:.02em;
+  box-shadow:0 8px 24px rgba(0,0,0,.22); transition: border-color .2s, transform .2s, background .2s;
+}
+.portfolio-return:hover { border-color:rgba(129,140,248,.65); transform:translateY(-2px); background:#11131d; }
+.portfolio-return span:last-child { color:#a5b4fc; }
+@media (max-width: 600px) {
+  .portfolio-return { width:calc(100% - 24px); margin:10px auto 0; padding:10px 12px; font-size:11px; }
+  .app-shell { padding-top:12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+}
+</style></head>
+<body>
+  <a class="portfolio-return" href="../projects.html"><span>← Back to Prottoy’s Portfolio</span><span>PROJECT UI · BUDGET SPLITTER</span></a>
+  <div class="app-shell">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="glass header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="num-badge">07</div>
+          <div>
+            <div class="kicker">C / C++ · PRIORITY ALLOCATION</div>
+            <h1 class="title">Budget <span>Splitter</span></h1>
+            <p class="subtitle">Allocate available money across categories by priority order, minimum essentials, and target goals.</p>
+          </div>
+        </div>
+
+        <div class="presets-bar">
+          <button class="btn btn-preset" id="presetStudent">Student Monthly ৳15,000</button>
+          <button class="btn btn-preset" id="presetSalary">Salary Split $3,000</button>
+          <button class="btn btn-preset" id="presetTight">Tight Budget</button>
+          <button class="btn btn-ghost" id="openCodeModalBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            C++ Logic
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== LIVE KPI CARDS ==================== -->
+    <section class="kpi-grid">
+      <div class="glass kpi-card blue">
+        <span class="kpi-label">Total Budget</span>
+        <span class="kpi-value" id="kpiBudget">৳15,000</span>
+        <span class="kpi-sub" id="kpiModeLabel">Strict Priority Mode</span>
+      </div>
+      <div class="glass kpi-card sky">
+        <span class="kpi-label">Allocated</span>
+        <span class="kpi-value" id="kpiAllocated">৳0</span>
+        <span class="kpi-sub" id="kpiAllocPct">0% of total budget</span>
+      </div>
+      <div class="glass kpi-card green">
+        <span class="kpi-label">Unallocated / Surplus</span>
+        <span class="kpi-value" id="kpiSurplus">৳0</span>
+        <span class="kpi-sub" id="kpiSurplusSub">Remaining after targets</span>
+      </div>
+      <div class="glass kpi-card rose">
+        <span class="kpi-label">Unmet Need</span>
+        <span class="kpi-value" id="kpiUnmet">৳0</span>
+        <span class="kpi-sub" id="kpiUnmetSub">Shortfall across categories</span>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace">
+
+      <!-- Left Column: Controls + Add/Edit Category -->
+      <div class="col-stack">
+        <!-- Control Panel -->
+        <section class="glass panel">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            Allocation Controls
+          </h2>
+
+          <div class="field">
+            <label for="budgetInput">Total Available Budget</label>
+            <input type="number" id="budgetInput" class="input mono" min="0" step="100" value="15000" />
+          </div>
+
+          <div class="field">
+            <label>Currency Symbol</label>
+            <div class="seg-group" id="currencyGroup">
+              <button type="button" class="seg-btn active" data-cur="৳">৳ BDT</button>
+              <button type="button" class="seg-btn" data-cur="$">$ USD</button>
+              <button type="button" class="seg-btn" data-cur="€">€ EUR</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Allocation Mode</label>
+            <div class="mode-group">
+              <button type="button" class="mode-card active" data-mode="strict">
+                <strong>Strict Priority</strong>
+                <span>Funds Critical → Low essentials first, then fills targets in order.</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="weighted">
+                <strong>Weighted Proportional</strong>
+                <span>Covers essentials first, then splits remaining pool by priority weights.</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Category Form -->
+        <section class="glass panel">
+          <div class="panel-header">
+            <h2 class="section-title" id="formTitle">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+              Add Budget Category
+            </h2>
+            <button type="button" class="btn btn-ghost btn-icon" id="cancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+
+          <form id="catForm" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="field">
+              <label for="catName">Category Name</label>
+              <input type="text" id="catName" class="input" placeholder="e.g., Rent, Food, Savings" required maxlength="32" />
+            </div>
+
+            <div class="field">
+              <label for="catPriority">Priority Level</label>
+              <select id="catPriority" class="select">
+                <option value="Critical">Critical (Weight 4)</option>
+                <option value="High">High (Weight 3)</option>
+                <option value="Medium" selected>Medium (Weight 2)</option>
+                <option value="Low">Low (Weight 1)</option>
+              </select>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="catMin">Min Essential</label>
+                <input type="number" id="catMin" class="input mono" min="0" step="50" placeholder="0" required />
+              </div>
+              <div class="field">
+                <label for="catTarget">Target / Ideal</label>
+                <input type="number" id="catTarget" class="input mono" min="0" step="50" placeholder="1000" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="submitCatBtn">+ Add Category</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Visual Breakdown + Category Manager Table -->
+      <div class="col-stack">
+        <!-- Visual Breakdown -->
+        <section class="glass panel">
+          <div class="panel-header">
+            <h2 class="section-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2">
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+              </svg>
+              Visual Breakdown
+            </h2>
+            <span style="font-family:var(--mono); font-size:11.5px; color:var(--text-muted);" id="breakdownSummary">0 categories</span>
+          </div>
+
+          <div class="breakdown-grid">
+            <div class="donut-wrap">
+              <svg class="donut-svg" viewBox="0 0 200 200" id="donutSvg"></svg>
+              <div class="donut-center">
+                <span class="donut-center-label" id="donutLabel">Allocated</span>
+                <span class="donut-center-val" id="donutVal">৳0</span>
+                <span class="donut-center-sub" id="donutSub">0% of budget</span>
+              </div>
+            </div>
+
+            <div class="bars-list" id="barsList"></div>
+          </div>
+        </section>
+
+        <!-- Category Manager Table -->
+        <section class="glass panel">
+          <div class="panel-header">
+            <h2 class="section-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+              </svg>
+              Category Manager
+            </h2>
+            <button class="btn btn-danger btn-icon" id="clearCatsBtn">Clear All</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="cat-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th class="num-col">Min Essential</th>
+                  <th class="num-col">Target</th>
+                  <th class="num-col">Allocated</th>
+                  <th class="num-col">Funded</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="catTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== C++ REFERENCE MODAL ==================== -->
+  <div class="modal-backdrop" id="codeModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="section-title">C++ Priority-Sorting Allocation Logic</h3>
+        <button class="btn btn-ghost btn-icon" id="closeCodeModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">
+          Two-pass greedy algorithm: sorts categories by priority rank (<code style="color:#93c5fd;">Critical=4 → Low=1</code>), satisfies minimum essentials first, then distributes the remaining pool by either <strong>Strict Priority</strong> or <strong>Weighted Proportional</strong> allocation.
+        </p>
+        <pre class="code-box"><code><span class="kw">struct</span> <span class="ty">Category</span> {
+  <span class="ty">std::string</span> name;
+  <span class="ty">int</span> priority;      <span class="cm">// 4=Critical, 3=High, 2=Medium, 1=Low</span>
+  <span class="ty">double</span> minNeed;    <span class="cm">// Minimum essential amount</span>
+  <span class="ty">double</span> target;     <span class="cm">// Ideal target amount</span>
+  <span class="ty">double</span> allocated = <span class="nu">0.0</span>;
+};
+
+<span class="ty">double</span> <span class="fn">allocateBudget</span>(<span class="ty">std::vector&lt;Category&gt;</span>&amp; cats, <span class="ty">double</span> budget, <span class="ty">bool</span> weighted) {
+  <span class="cm">// Sort highest priority first</span>
+  <span class="fn">std::sort</span>(cats.begin(), cats.end(), [](<span class="kw">const auto</span>&amp; a, <span class="kw">const auto</span>&amp; b) {
+    <span class="kw">return</span> a.priority &gt; b.priority;
+  });
+
+  <span class="ty">double</span> remaining = budget;
+
+  <span class="cm">// Pass 1: Cover minimum essential needs</span>
+  <span class="kw">for</span> (<span class="kw">auto</span>&amp; c : cats) {
+    <span class="ty">double</span> give = <span class="fn">std::min</span>(remaining, c.minNeed);
+    c.allocated += give;
+    remaining -= give;
+  }
+
+  <span class="cm">// Pass 2: Distribute remaining pool</span>
+  <span class="kw">if</span> (!weighted) {
+    <span class="kw">for</span> (<span class="kw">auto</span>&amp; c : cats) {
+      <span class="ty">double</span> extra = <span class="fn">std::min</span>(remaining, c.target - c.allocated);
+      c.allocated += extra;
+      remaining -= extra;
+    }
+  } <span class="kw">else</span> {
+    <span class="ty">double</span> weightSum = <span class="nu">0.0</span>;
+    <span class="kw">for</span> (<span class="kw">const auto</span>&amp; c : cats)
+      <span class="kw">if</span> (c.allocated &lt; c.target) weightSum += c.priority;
+
+    <span class="kw">for</span> (<span class="kw">auto</span>&amp; c : cats) {
+      <span class="ty">double</span> gap = c.target - c.allocated;
+      <span class="kw">if</span> (gap &gt; <span class="nu">0</span> &amp;&amp; weightSum &gt; <span class="nu">0</span>) {
+        <span class="ty">double</span> share = (c.priority / weightSum) * remaining;
+        <span class="ty">double</span> give = <span class="fn">std::min</span>(gap, share);
+        c.allocated += give;
+        remaining -= give;
+      }
+    }
+  }
+  <span class="kw">return</span> remaining; <span class="cm">// Surplus / unallocated amount</span>
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const PRIORITY_WEIGHT = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+      const PRIORITY_COLOR = {
+        Critical: '#f43f5e',
+        High: '#f97316',
+        Medium: '#3b82f6',
+        Low: '#10b981'
+      };
+      const PALETTE = ['#3b82f6', '#0ea5e9', '#60a5fa', '#22d3ee', '#f43f5e', '#f97316', '#eab308', '#10b981'];
+
+      let state = {
+        budget: 15000,
+        currency: '৳',
+        mode: 'strict', // 'strict' | 'weighted'
+        editingId: null,
+        nextId: 1,
+        categories: []
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      const fmt = (val) => {
+        const rounded = Math.round(val);
+        return `${state.currency}${rounded.toLocaleString('en-US')}`;
+      };
+
+      function loadPreset(type) {
+        state.editingId = null;
+        resetForm();
+        if (type === 'student') {
+          state.budget = 15000;
+          state.currency = '৳';
+          state.categories = [
+            mkCat('Room Rent', 'Critical', 5000, 5000),
+            mkCat('Food & Mess', 'Critical', 4000, 5000),
+            mkCat('Transport', 'High', 1200, 1800),
+            mkCat('Internet & Phone', 'High', 800, 1000),
+            mkCat('Study Materials', 'Medium', 500, 1200),
+            mkCat('Emergency Savings', 'Medium', 1000, 2000),
+            mkCat('Entertainment', 'Low', 0, 1000),
+          ];
+        } else if (type === 'salary') {
+          state.budget = 3000;
+          state.currency = '$';
+          state.categories = [
+            mkCat('Housing & Rent', 'Critical', 1100, 1100),
+            mkCat('Groceries', 'Critical', 400, 500),
+            mkCat('Utilities & Bills', 'High', 200, 250),
+            mkCat('Savings / Invest', 'High', 400, 650),
+            mkCat('Health & Fitness', 'Medium', 80, 150),
+            mkCat('Dining & Travel', 'Low', 0, 350),
+          ];
+        } else if (type === 'tight') {
+          state.budget = 6500;
+          state.currency = '৳';
+          state.categories = [
+            mkCat('Room Rent', 'Critical', 4000, 4500),
+            mkCat('Food', 'Critical', 2500, 3500),
+            mkCat('Transport', 'High', 600, 1000),
+            mkCat('Internet', 'Medium', 500, 800),
+            mkCat('Savings', 'Low', 0, 1000),
+          ];
+        }
+
+        el('budgetInput').value = state.budget;
+        syncCurrencyUI();
+        renderAll();
+      }
+
+      function mkCat(name, priority, min, target) {
+        return { id: state.nextId++, name, priority, min, target };
+      }
+
+      // Two-pass allocation engine matching the C++ reference
+      function computeAllocations() {
+        const items = state.categories.map((c, idx) => ({
+          ...c,
+          color: PALETTE[idx % PALETTE.length],
+          weight: PRIORITY_WEIGHT[c.priority] || 1,
+          allocated: 0
+        }));
+
+        // Sort highest priority first, keeping target size tie-breaker
+        const sorted = [...items].sort((a, b) => b.weight - a.weight || b.target - a.target);
+        let remaining = Math.max(0, Number(state.budget) || 0);
+
+        // Pass 1: Cover minimum essential amounts
+        for (const c of sorted) {
+          const give = Math.min(remaining, Math.max(0, c.min));
+          c.allocated += give;
+          remaining -= give;
+        }
+
+        // Pass 2: Distribute remaining pool
+        if (remaining > 0) {
+          if (state.mode === 'strict') {
+            for (const c of sorted) {
+              const gap = Math.max(0, c.target - c.allocated);
+              if (gap > 0) {
+                const give = Math.min(remaining, gap);
+                c.allocated += give;
+                remaining -= give;
+              }
+            }
+          } else {
+            // Iterative weighted distribution to avoid leaving money stranded at capped targets
+            let safety = 0;
+            while (remaining > 0.01 && safety < 20) {
+              safety++;
+              const open = sorted.filter(c => c.target - c.allocated > 0.01);
+              if (open.length === 0) break;
+              const weightSum = open.reduce((s, c) => s + c.weight, 0);
+              let usedThisRound = 0;
+              for (const c of open) {
+                const gap = c.target - c.allocated;
+                const share = (c.weight / weightSum) * remaining;
+                const give = Math.min(gap, share);
+                c.allocated += give;
+                usedThisRound += give;
+              }
+              remaining -= usedThisRound;
+              if (usedThisRound < 0.01) break;
+            }
+          }
+        }
+
+        const totalAllocated = items.reduce((s, c) => s + c.allocated, 0);
+        const totalTarget = items.reduce((s, c) => s + Math.max(c.min, c.target), 0);
+        const unmetNeed = Math.max(0, totalTarget - totalAllocated);
+        const surplus = Math.max(0, (Number(state.budget) || 0) - totalAllocated);
+
+        return { sorted, totalAllocated, totalTarget, unmetNeed, surplus };
+      }
+
+      function renderAll() {
+        const res = computeAllocations();
+        const budget = Math.max(0, Number(state.budget) || 0);
+        const allocPct = budget > 0 ? Math.min(100, Math.round((res.totalAllocated / budget) * 100)) : 0;
+
+        // Update KPIs
+        el('kpiBudget').textContent = fmt(budget);
+        el('kpiModeLabel').textContent = state.mode === 'strict' ? 'Strict Priority Mode' : 'Weighted Proportional Mode';
+        el('kpiAllocated').textContent = fmt(res.totalAllocated);
+        el('kpiAllocPct').textContent = `${allocPct}% of total budget`;
+        el('kpiSurplus').textContent = fmt(res.surplus);
+        el('kpiSurplusSub').textContent = res.surplus > 0 ? 'Unallocated leftover funds' : 'Fully utilized budget';
+        el('kpiUnmet').textContent = fmt(res.unmetNeed);
+        el('kpiUnmetSub').textContent = res.unmetNeed > 0 ? 'Shortfall vs target goals' : 'All targets 100% funded!';
+        el('breakdownSummary').textContent = `${res.sorted.length} categories · Target ${fmt(res.totalTarget)}`;
+
+        renderDonut(res, budget);
+        renderBars(res.sorted);
+        renderTable(res.sorted);
+      }
+
+      function renderDonut(res, budget) {
+        const svg = el('donutSvg');
+        const radius = 78;
+        const circumference = 2 * Math.PI * radius;
+        let offset = 0;
+
+        const baseTotal = Math.max(budget, res.totalAllocated, 1);
+        let html = `<circle cx="100" cy="100" r="${radius}" fill="none" stroke="rgba(30,41,59,0.75)" stroke-width="28" />`;
+
+        res.sorted.forEach((c) => {
+          if (c.allocated <= 0) return;
+          const frac = c.allocated / baseTotal;
+          const dash = Math.max(0, frac * circumference);
+          html += `<circle class="donut-seg" data-name="${escapeHtml(c.name)}" data-val="${fmt(c.allocated)}" data-pct="${Math.round(frac * 100)}"
+            cx="100" cy="100" r="${radius}"
+            stroke="${c.color}"
+            stroke-dasharray="${dash} ${circumference}"
+            stroke-dashoffset="${-offset}" />`;
+          offset += dash;
+        });
+
+        svg.innerHTML = html;
+
+        const defaultVal = fmt(res.totalAllocated);
+        const defaultSub = `${budget > 0 ? Math.round((res.totalAllocated / budget) * 100) : 0}% of budget`;
+        el('donutLabel').textContent = 'Allocated';
+        el('donutVal').textContent = defaultVal;
+        el('donutSub').textContent = defaultSub;
+
+        svg.querySelectorAll('.donut-seg').forEach((seg) => {
+          seg.addEventListener('mouseenter', () => {
+            el('donutLabel').textContent = seg.dataset.name;
+            el('donutVal').textContent = seg.dataset.val;
+            el('donutSub').textContent = `${seg.dataset.pct}% of budget`;
+          });
+          seg.addEventListener('mouseleave', () => {
+            el('donutLabel').textContent = 'Allocated';
+            el('donutVal').textContent = defaultVal;
+            el('donutSub').textContent = defaultSub;
+          });
+        });
+      }
+
+      function renderBars(sorted) {
+        const wrap = el('barsList');
+        if (sorted.length === 0) {
+          wrap.innerHTML = `<div class="empty-state">Add a budget category to see your visual breakdown.</div>`;
+          return;
+        }
+        wrap.innerHTML = sorted.map((c) => {
+          const goal = Math.max(c.min, c.target, 1);
+          const pct = Math.min(100, Math.round((c.allocated / goal) * 100));
+          let statusText = '';
+          let statusCls = 'status-ok';
+          if (c.allocated < c.min) {
+            statusText = `Essential Shortfall (${fmt(c.min - c.allocated)})`;
+            statusCls = 'status-short';
+          } else if (c.allocated < c.target) {
+            statusText = `Partial (${fmt(c.target - c.allocated)} below target)`;
+            statusCls = 'status-warn';
+          } else {
+            statusText = 'Fully Funded';
+            statusCls = 'status-ok';
+          }
+
+          return `
+            <div class="bar-item">
+              <div class="bar-top">
+                <div class="bar-title">
+                  <span class="bar-swatch" style="background:${c.color}; box-shadow:0 0 8px ${c.color};"></span>
+                  <span>${escapeHtml(c.name)}</span>
+                  <span class="prio-tag prio-${c.priority}"><span class="prio-dot"></span>${c.priority}</span>
+                </div>
+                <div class="bar-nums"><strong>${fmt(c.allocated)}</strong> / ${fmt(c.target)}</div>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%; background:linear-gradient(90deg, ${c.color}, #60a5fa);"></div>
+              </div>
+              <div class="bar-meta">
+                <span>${pct}% funded (Min: ${fmt(c.min)})</span>
+                <span class="${statusCls}">${statusText}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderTable(sorted) {
+        const tbody = el('catTableBody');
+        if (sorted.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No categories yet. Use the form on the left or pick a preset above.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = sorted.map((c) => {
+          const goal = Math.max(c.min, c.target, 1);
+          const pct = Math.min(100, Math.round((c.allocated / goal) * 100));
+          return `
+            <tr>
+              <td style="font-weight:600; color:#fff;">${escapeHtml(c.name)}</td>
+              <td><span class="prio-tag prio-${c.priority}"><span class="prio-dot"></span>${c.priority}</span></td>
+              <td class="num-col">${fmt(c.min)}</td>
+              <td class="num-col">${fmt(c.target)}</td>
+              <td class="num-col" style="color:#93c5fd; font-weight:700;">${fmt(c.allocated)}</td>
+              <td class="num-col" style="color:${pct >= 100 ? '#6ee7b7' : pct >= 50 ? '#fde047' : '#fda4af'};">${pct}%</td>
+              <td class="actions-col">
+                <button class="btn btn-ghost btn-icon" onclick="window.__editCat(${c.id})" title="Edit">Edit</button>
+                <button class="btn btn-danger btn-icon" onclick="window.__delCat(${c.id})" title="Delete">Del</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function resetForm() {
+        el('catForm').reset();
+        el('catPriority').value = 'Medium';
+        el('formTitle').innerHTML = `
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          Add Budget Category`;
+        el('submitCatBtn').textContent = '+ Add Category';
+        el('cancelEditBtn').style.display = 'none';
+        state.editingId = null;
+      }
+
+      function syncCurrencyUI() {
+        document.querySelectorAll('#currencyGroup .seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.cur === state.currency);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      // Global handlers for inline table actions
+      window.__editCat = (id) => {
+        const c = state.categories.find(x => x.id === id);
+        if (!c) return;
+        state.editingId = id;
+        el('catName').value = c.name;
+        el('catPriority').value = c.priority;
+        el('catMin').value = c.min;
+        el('catTarget').value = c.target;
+        el('formTitle').textContent = 'Edit Category';
+        el('submitCatBtn').textContent = 'Save Changes';
+        el('cancelEditBtn').style.display = 'inline-flex';
+        el('catName').focus();
+      };
+
+      window.__delCat = (id) => {
+        state.categories = state.categories.filter(x => x.id !== id);
+        if (state.editingId === id) resetForm();
+        renderAll();
+      };
+
+      // Event Listeners
+      el('budgetInput').addEventListener('input', (e) => {
+        state.budget = Math.max(0, Number(e.target.value) || 0);
+        renderAll();
+      });
+
+      document.querySelectorAll('#currencyGroup .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.currency = btn.dataset.cur;
+          syncCurrencyUI();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.mode-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-card').forEach(b => b.classList.toggle('active', b === btn));
+          renderAll();
+        });
+      });
+
+      el('catForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el('catName').value.trim();
+        const priority = el('catPriority').value;
+        const min = Math.max(0, Number(el('catMin').value) || 0);
+        const target = Math.max(min, Number(el('catTarget').value) || 0);
+        if (!name) return;
+
+        if (state.editingId !== null) {
+          const idx = state.categories.findIndex(x => x.id === state.editingId);
+          if (idx !== -1) state.categories[idx] = { id: state.editingId, name, priority, min, target };
+        } else {
+          state.categories.push(mkCat(name, priority, min, target));
+        }
+        resetForm();
+        renderAll();
+      });
+
+      el('cancelEditBtn').addEventListener('click', resetForm);
+      el('clearCatsBtn').addEventListener('click', () => {
+        state.categories = [];
+        resetForm();
+        renderAll();
+      });
+
+      el('presetStudent').addEventListener('click', () => loadPreset('student'));
+      el('presetSalary').addEventListener('click', () => loadPreset('salary'));
+      el('presetTight').addEventListener('click', () => loadPreset('tight'));
+
+      // C++ Modal
+      el('openCodeModalBtn').addEventListener('click', () => el('codeModal').classList.add('open'));
+      el('closeCodeModalBtn').addEventListener('click', () => el('codeModal').classList.remove('open'));
+      el('codeModal').addEventListener('click', (e) => {
+        if (e.target === el('codeModal')) el('codeModal').classList.remove('open');
+      });
+
+      // Boot with Student Monthly ৳15,000 preset
+      loadPreset('student');
+    })();
+  </script>
+</body>
+</html>

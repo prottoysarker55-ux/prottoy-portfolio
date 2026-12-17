@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PotasQuee — 08 · Queue Management · Product Concept</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070914;
+      --surface: rgba(16, 19, 38, 0.78);
+      --surface-solid: #101326;
+      --surface-2: rgba(24, 27, 56, 0.85);
+      --border: rgba(139, 92, 246, 0.24);
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --text: #f3f4ff;
+      --text-muted: #9ca3c7;
+      --text-dim: #687098;
+
+      --violet: #8b5cf6;
+      --purple: #a855f7;
+      --indigo: #6366f1;
+      --violet-light: #c4b5fd;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --cyan: #22d3ee;
+
+      --radius: 16px;
+      --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(139, 92, 246, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, 0.045) 1px, transparent 1px),
+        radial-gradient(ellipse 65% 45% at 12% 0%, rgba(139, 92, 246, 0.2), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 90% 8%, rgba(168, 85, 247, 0.16), transparent 55%),
+        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(99, 102, 241, 0.12), transparent 60%);
+      background-size: 38px 38px, 38px 38px, auto, auto, auto;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* ==================== HEADER ==================== */
+    .header {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-color: rgba(168, 85, 247, 0.42);
+      box-shadow: 0 0 32px rgba(139, 92, 246, 0.16), 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .num-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--indigo), var(--violet), var(--purple));
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.55);
+      flex-shrink: 0;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--violet-light);
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .featured-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, var(--violet), var(--purple));
+      padding: 2px 10px;
+      border-radius: 999px;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.6);
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title {
+      font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .title span {
+      background: linear-gradient(90deg, #c4b5fd, var(--violet), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .concept-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+    .pill-qm { color: #86efac; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .pill-ts { color: #7dd3fc; background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pill-sx { color: #f0abfc; background: rgba(192, 132, 252, 0.14); border: 1px solid rgba(217, 70, 239, 0.35); }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      max-width: 780px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ==================== KPI STRIP ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: rgba(8, 11, 24, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent, var(--violet)), transparent);
+    }
+    .kpi-card.v { --accent: var(--violet); }
+    .kpi-card.p { --accent: var(--purple); }
+    .kpi-card.i { --accent: var(--indigo); }
+    .kpi-card.e { --accent: var(--emerald); }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .kpi-card.v .kpi-value { color: #ddd6fe; }
+    .kpi-card.p .kpi-value { color: #f3e8ff; }
+    .kpi-card.i .kpi-value { color: #c7d2fe; }
+    .kpi-card.e .kpi-value { color: #6ee7b7; }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ==================== BUTTONS & INPUTS ==================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--indigo), var(--violet), var(--purple));
+      color: #fff;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.45);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.7);
+      filter: brightness(1.06);
+    }
+
+    .btn-ghost {
+      background: rgba(15, 19, 38, 0.85);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--violet);
+      color: #fff;
+      background: rgba(139, 92, 246, 0.16);
+    }
+
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+    .btn-warn:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .input, .select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      background: rgba(7, 9, 20, 0.9);
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+    }
+    .select option { background: #101326; color: #f3f4ff; }
+
+    /* ==================== WORKSPACE GRID ==================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Join Queue Bar */
+    .join-form {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr auto;
+      gap: 8px;
+    }
+
+    .action-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Queue Token List */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .q-card {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(8, 11, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .q-card:hover {
+      border-color: rgba(168, 85, 247, 0.5);
+      background: rgba(24, 27, 56, 0.75);
+    }
+    .q-card.selected {
+      border-color: var(--purple);
+      background: rgba(139, 92, 246, 0.14);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+    }
+    .q-card.serving {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .token-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+      white-space: nowrap;
+    }
+    .q-card.serving .token-pill {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+
+    .q-info strong {
+      display: block;
+      font-size: 13.5px;
+      color: #fff;
+    }
+    .q-info span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .status-badge {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .st-serving { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .st-next { color: #fde047; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .st-waiting { color: #c4b5fd; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.35); }
+
+    .q-eta {
+      text-align: right;
+      font-family: var(--mono);
+      min-width: 72px;
+    }
+    .q-eta strong {
+      display: block;
+      font-size: 13px;
+      color: #fff;
+    }
+    .q-eta span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+
+    /* Counter & Wait Simulator */
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .slider-top span:last-child {
+      font-family: var(--mono);
+      color: var(--violet-light);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e2242;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--purple);
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.8);
+      cursor: pointer;
+    }
+
+    .sim-callout {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(139, 92, 246, 0.11);
+      border: 1px solid rgba(139, 92, 246, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sim-callout strong {
+      display: block;
+      font-size: 12.5px;
+      color: #fff;
+    }
+    .sim-callout p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .saved-chip {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+
+    /* Visitor Turn Radar */
+    .radar-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(7, 9, 20, 0.82);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .radar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .radar-token {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .radar-alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(196, 181, 253, 0.4);
+      color: #ede9fe;
+    }
+    .radar-alert.urgent {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #1b1f3d;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--indigo), var(--violet), var(--purple));
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Concept & Workflow Section */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(7, 9, 20, 0.75);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: rgba(139, 92, 246, 0.24);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.45);
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .step-card {
+      padding: 12px;
+      border-radius: 11px;
+      background: rgba(8, 11, 24, 0.68);
+      border: 1px solid var(--border-subtle);
+    }
+    .step-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--violet-light);
+      margin-bottom: 4px;
+    }
+    .step-card strong {
+      display: block;
+      font-size: 12.5px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .step-card p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .venues-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .venue-card {
+      padding: 12px;
+      border-radius: 11px;
+      background: rgba(8, 11, 24, 0.68);
+      border: 1px solid var(--border-subtle);
+    }
+    .venue-card strong {
+      display: block;
+      font-size: 12.5px;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .venue-card p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #141833;
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      animation: fadeSlide 0.2s ease;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @media (max-width: 1060px) {
+      .workspace { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .join-form { grid-template-columns: 1fr; }
+      .steps-grid, .venues-grid { grid-template-columns: 1fr; }
+      .q-card { grid-template-columns: auto 1fr auto; }
+      .q-eta { grid-column: 1 / -1; text-align: left; display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px dashed rgba(148,163,184,0.12); }
+      .app-shell { padding: 12px 12px 28px; }
+    }
+    @media (max-width: 460px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+<style>
+/* Portfolio integration: motion polish */
+@keyframes portfolioFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes portfolioGlow { 0%,100% { box-shadow: 0 12px 36px rgba(0,0,0,.35); } 50% { box-shadow: 0 16px 42px rgba(0,0,0,.48), 0 0 22px var(--motion-glow, rgba(99,102,241,.12)); } }
+body { animation: portfolioFadeUp .55s ease both; }
+.app-shell > * { animation: portfolioFadeUp .65s cubic-bezier(.2,.7,.2,1) both; }
+.app-shell > *:nth-child(2) { animation-delay: .06s; }
+.app-shell > *:nth-child(3) { animation-delay: .12s; }
+.app-shell > *:nth-child(4) { animation-delay: .18s; }
+.glass, .panel, .kpi-card, .metric-card, .metric, .stat-card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.glass:hover, .panel:hover, .kpi-card:hover, .metric-card:hover, .metric:hover, .stat-card:hover { transform: translateY(-3px); }
+button, .btn, input, select { transition-duration: .2s; }
+.portfolio-return {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:min(1480px, calc(100% - 40px)); margin:14px auto 0; padding:11px 15px;
+  border:1px solid rgba(148,163,184,.18); border-radius:12px;
+  background:rgba(10,12,18,.92); color:#e5e7eb; text-decoration:none;
+  font:600 12px/1.4 Inter,system-ui,sans-serif; letter-spacing:.02em;
+  box-shadow:0 8px 24px rgba(0,0,0,.22); transition: border-color .2s, transform .2s, background .2s;
+}
+.portfolio-return:hover { border-color:rgba(129,140,248,.65); transform:translateY(-2px); background:#11131d; }
+.portfolio-return span:last-child { color:#a5b4fc; }
+@media (max-width: 600px) {
+  .portfolio-return { width:calc(100% - 24px); margin:10px auto 0; padding:10px 12px; font-size:11px; }
+  .app-shell { padding-top:12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+}
+</style></head>
+<body>
+  <a class="portfolio-return" href="../projects.html"><span>← Back to Prottoy’s Portfolio</span><span>PROJECT UI · POTASQUEE</span></a>
+  <div class="app-shell">
+
+    <!-- ==================== 1. HEADER & KPI SUMMARY BAR ==================== -->
+    <header class="glass header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="num-badge">08</div>
+          <div>
+            <div class="meta-line">
+              <span class="kicker">QUEUE MANAGEMENT · PRODUCT CONCEPT</span>
+              <span class="featured-badge">★ Featured</span>
+            </div>
+            <div class="title-row">
+              <h1 class="title">Potas<span>Quee</span></h1>
+            </div>
+            <div class="pill-row">
+              <span class="concept-pill pill-qm">Queue Management</span>
+              <span class="concept-pill pill-ts">Time Saving</span>
+              <span class="concept-pill pill-sx">Service Experience</span>
+            </div>
+            <p class="subtitle">
+              A digital queue concept designed to eliminate unnecessary standing and wasted time—visitors join a virtual line, track their live position, and arrive right as their turn approaches.
+            </p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn btn-ghost btn-sm" id="presetClinicBtn">Clinic Preset</button>
+          <button class="btn btn-ghost btn-sm" id="presetCampusBtn">Campus Office Preset</button>
+          <button class="btn btn-primary btn-sm" id="resetQueueBtn">↺ Reset Sample Queue</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="glass kpi-card v">
+          <span class="kpi-label">Active Visitors in Queue</span>
+          <span class="kpi-value" id="kpiActive">0</span>
+          <span class="kpi-sub" id="kpiServingSub">Currently serving —</span>
+        </div>
+        <div class="glass kpi-card i">
+          <span class="kpi-label">Avg. Wait Time</span>
+          <span class="kpi-value" id="kpiAvgWait">0m</span>
+          <span class="kpi-sub" id="kpiCounterSub">Across 2 active counters</span>
+        </div>
+        <div class="glass kpi-card p">
+          <span class="kpi-label">Estimated Next Turn ETA</span>
+          <span class="kpi-value" id="kpiNextEta">0m</span>
+          <span class="kpi-sub" id="kpiNextToken">Next token: —</span>
+        </div>
+        <div class="glass kpi-card e">
+          <span class="kpi-label">Served Today</span>
+          <span class="kpi-value" id="kpiServed">0</span>
+          <span class="kpi-sub" id="kpiTimeSavedHeader">0m standing time saved</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace">
+
+      <!-- Left Column: 2. Live Digital Queue & Turn Tracker -->
+      <section class="glass panel">
+        <div class="panel-header">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Live Digital Queue &amp; Turn Tracker
+          </h2>
+          <span style="font-family:var(--mono); font-size:11.5px; color:var(--violet-light);" id="queueCountPill">0 in line</span>
+        </div>
+
+        <!-- Join Queue Form -->
+        <form class="join-form" id="joinForm">
+          <input type="text" id="visitorNameInput" class="input" placeholder="Visitor name (e.g., Nadia Rahman)" maxlength="28" required />
+          <select id="serviceTypeSelect" class="select">
+            <option value="General Consultation">General Consultation</option>
+            <option value="Document Verification">Document Verification</option>
+            <option value="Billing & Payments">Billing &amp; Payments</option>
+            <option value="Lab & Diagnostics">Lab &amp; Diagnostics</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ Join Queue</button>
+        </form>
+
+        <!-- Queue Controls -->
+        <div class="action-toolbar">
+          <button type="button" class="btn btn-primary btn-sm" id="callNextBtn">▶ Call Next Visitor</button>
+          <button type="button" class="btn btn-warn btn-sm" id="noShowBtn">Mark No-Show / Requeue</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="advanceTimeBtn">⏩ Simulate +2 Min</button>
+        </div>
+
+        <!-- Queue List -->
+        <div class="queue-list" id="queueList"></div>
+      </section>
+
+      <!-- Right Column: 3. Counter Simulator, 4. Turn Radar, 5. Product Concept -->
+      <div class="col-stack">
+
+        <!-- 3. Service Counter & Wait-Time Simulator -->
+        <section class="glass panel">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Service Counter &amp; Wait-Time Simulator
+          </h2>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <span>Active Service Counters</span>
+              <span id="countersVal">2 Counters</span>
+            </div>
+            <input type="range" id="countersSlider" min="1" max="6" value="2" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <span>Avg. Service Duration per Visitor</span>
+              <span id="durationVal">5 min</span>
+            </div>
+            <input type="range" id="durationSlider" min="1" max="20" value="5" />
+          </div>
+
+          <div class="sim-callout">
+            <div>
+              <strong>Standing Time Saved vs. Physical Line</strong>
+              <p>Visitors wait remotely until their proximity alert triggers instead of standing idle.</p>
+            </div>
+            <div class="saved-chip" id="standingSavedBadge">~0 min saved</div>
+          </div>
+        </section>
+
+        <!-- 4. Visitor Turn Radar -->
+        <section class="glass panel">
+          <div class="panel-header">
+            <h2 class="section-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              Visitor Turn Radar
+            </h2>
+            <select id="radarSelect" class="select" style="width:auto; padding:5px 10px; font-size:12px;"></select>
+          </div>
+
+          <div class="radar-box" id="radarBox"></div>
+        </section>
+
+        <!-- 5. Product Concept & Workflow Breakdown -->
+        <section class="glass panel">
+          <h2 class="section-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            Product Concept &amp; Workflow
+          </h2>
+
+          <div class="tabs-bar">
+            <button type="button" class="tab-btn active" data-ctab="workflow">How It Works</button>
+            <button type="button" class="tab-btn" data-ctab="venues">Where It Fits</button>
+            <button type="button" class="tab-btn" data-ctab="value">Why PotasQuee</button>
+          </div>
+
+          <div id="ctab-workflow" class="steps-grid">
+            <div class="step-card">
+              <div class="step-num">01 · JOIN</div>
+              <strong>Grab Digital Token</strong>
+              <p>Scan a QR code or check in remotely to receive an instant token like PQ-104 without lining up.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">02 · TRACK</div>
+              <strong>Watch Live ETA</strong>
+              <p>See active counters, queue depth, and dynamic arrival estimates update as turns progress.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">03 · ARRIVE</div>
+              <strong>Proximity Alert</strong>
+              <p>Get notified when only 1–2 turns remain so you walk to the counter right on time.</p>
+            </div>
+          </div>
+
+          <div id="ctab-venues" class="venues-grid hidden">
+            <div class="venue-card">
+              <strong>🏥 Clinics &amp; Diagnostics</strong>
+              <p>Patients rest comfortably in waiting lounges or nearby areas instead of crowding narrow corridors.</p>
+            </div>
+            <div class="venue-card">
+              <strong>🏦 Banks &amp; Service Centers</strong>
+              <p>Separate account inquiries from quick payments with transparent counter load balancing.</p>
+            </div>
+            <div class="venue-card">
+              <strong>🎓 Campus &amp; Admin Offices</strong>
+              <p>Students track registrar, advising, or financial aid queues between classes without lost hours.</p>
+            </div>
+            <div class="venue-card">
+              <strong>🍽️ Busy Counters &amp; Lounges</strong>
+              <p>Reduces walk-aways and lobby congestion during peak rush hours.</p>
+            </div>
+          </div>
+
+          <div id="ctab-value" class="steps-grid hidden">
+            <div class="step-card">
+              <div class="step-num">TIME SAVING</div>
+              <strong>Zero Idle Standing</strong>
+              <p>Turns dead queue time into productive or relaxing time until your turn nears.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">FLOW CONTROL</div>
+              <strong>Fewer No-Show Delays</strong>
+              <p>Requeueing or timely alerts keep service counters moving smoothly without bottlenecks.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">EXPERIENCE</div>
+              <strong>Calm, Predictable Visits</strong>
+              <p>Clear ETAs replace uncertainty and frustration with a modern, stress-free service flow.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    (() => {
+      const SAMPLE_VISITORS = [
+        { name: 'Arafat Hossain', service: 'General Consultation' },
+        { name: 'Nusrat Jahan', service: 'Document Verification' },
+        { name: 'Rafiul Karim', service: 'Billing & Payments' },
+        { name: 'Mehedi Hasan', service: 'General Consultation' },
+        { name: 'Tasnim Akter', service: 'Lab & Diagnostics' },
+      ];
+
+      let state = {
+        nextTokenNum: 101,
+        counters: 2,
+        avgDurationMin: 5,
+        servedToday: 12,
+        totalTimeSavedMin: 48,
+        selectedId: null,
+        queue: [] // { id, token, name, service, joinedAt }
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.textContent = msg;
+        el('toastWrap').appendChild(t);
+        setTimeout(() => {
+          t.style.opacity = '0';
+          t.style.transform = 'translateX(14px)';
+          t.style.transition = 'all 0.2s ease';
+          setTimeout(() => t.remove(), 200);
+        }, 2600);
+      }
+
+      function seedQueue(items = SAMPLE_VISITORS, resetCounters = true) {
+        if (resetCounters) {
+          state.nextTokenNum = 101;
+          state.servedToday = 12;
+          state.totalTimeSavedMin = 48;
+        }
+        state.queue = items.map((item, idx) => ({
+          id: `v-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          token: `PQ-${state.nextTokenNum++}`,
+          name: item.name,
+          service: item.service
+        }));
+        state.selectedId = state.queue[2]?.id || state.queue[1]?.id || state.queue[0]?.id || null;
+        renderAll();
+      }
+
+      // Compute wait minutes for each index in queue given counters & avgDurationMin
+      function getWaitMinutes(index) {
+        if (index < state.counters) return 0; // Serving / immediately entering active counter
+        const aheadInLine = index - state.counters + 1;
+        return Math.max(1, Math.ceil((aheadInLine * state.avgDurationMin) / state.counters));
+      }
+
+      function renderAll() {
+        const q = state.queue;
+        const activeCount = q.length;
+        const servingVisitors = q.slice(0, state.counters);
+        const waitingWaits = q.map((_, idx) => getWaitMinutes(idx)).slice(state.counters);
+        const avgWait = waitingWaits.length
+          ? Math.round(waitingWaits.reduce((a, b) => a + b, 0) / waitingWaits.length)
+          : 0;
+        const nextEta = activeCount > 0 ? getWaitMinutes(0) : 0;
+        const nextToken = activeCount > state.counters ? q[state.counters].token : (q[0]?.token || '—');
+
+        // KPIs
+        el('kpiActive').textContent = activeCount;
+        el('kpiServingSub').textContent = servingVisitors.length
+          ? `Serving: ${servingVisitors.map(v => v.token).join(', ')}`
+          : 'All counters idle';
+        el('kpiAvgWait').textContent = `${avgWait}m`;
+        el('kpiCounterSub').textContent = `Across ${state.counters} counter${state.counters > 1 ? 's' : ''} · ${state.avgDurationMin}m/visit`;
+        el('kpiNextEta').textContent = activeCount > state.counters ? `${getWaitMinutes(state.counters)}m` : (activeCount > 0 ? 'Now' : '—');
+        el('kpiNextToken').textContent = activeCount > state.counters ? `Next waiting: ${nextToken}` : `Active: ${nextToken}`;
+        el('kpiServed').textContent = state.servedToday;
+        el('kpiTimeSavedHeader').textContent = `${state.totalTimeSavedMin}m standing time saved`;
+        el('queueCountPill').textContent = `${activeCount} in line`;
+
+        // Sliders readout
+        el('countersVal').textContent = `${state.counters} Counter${state.counters > 1 ? 's' : ''}`;
+        el('durationVal').textContent = `${state.avgDurationMin} min`;
+        el('standingSavedBadge').textContent = `~${state.totalTimeSavedMin} min saved`;
+
+        // Buttons state
+        el('callNextBtn').disabled = q.length === 0;
+        el('noShowBtn').disabled = q.length === 0;
+
+        renderQueueList();
+        renderRadar();
+      }
+
+      function renderQueueList() {
+        const list = el('queueList');
+        if (state.queue.length === 0) {
+          list.innerHTML = `<div style="text-align:center; padding:32px 14px; color:var(--text-dim); font-size:13px;">No visitors currently in the virtual queue. Use "+ Join Queue" above to add someone.</div>`;
+          return;
+        }
+
+        list.innerHTML = state.queue.map((v, idx) => {
+          const isServing = idx < state.counters;
+          const isNext = !isServing && idx < state.counters + state.counters;
+          const statusClass = isServing ? 'st-serving' : (isNext ? 'st-next' : 'st-waiting');
+          const statusLabel = isServing
+            ? `Serving · C${(idx % state.counters) + 1}`
+            : (isNext ? 'Next Up' : 'Waiting');
+          const waitMin = getWaitMinutes(idx);
+          const isSelected = v.id === state.selectedId;
+
+          return `
+            <div class="q-card ${isSelected ? 'selected' : ''} ${isServing ? 'serving' : ''}" data-id="${v.id}">
+              <span class="token-pill">${v.token}</span>
+              <div class="q-info">
+                <strong>${escapeHtml(v.name)}</strong>
+                <span>${escapeHtml(v.service)} · Pos #${idx + 1}</span>
+              </div>
+              <span class="status-badge ${statusClass}">${statusLabel}</span>
+              <div class="q-eta">
+                <strong>${isServing ? 'Active' : `~${waitMin} min`}</strong>
+                <span>${isServing ? 'At counter' : 'Est. wait'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.q-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            state.selectedId = card.dataset.id;
+            renderAll();
+          });
+        });
+      }
+
+      function renderRadar() {
+        const sel = el('radarSelect');
+        const box = el('radarBox');
+
+        if (state.queue.length === 0) {
+          sel.innerHTML = `<option value="">Empty</option>`;
+          box.innerHTML = `<div style="font-size:12.5px; color:var(--text-dim);">Add a visitor to track live turn proximity.</div>`;
+          return;
+        }
+
+        if (!state.queue.some(v => v.id === state.selectedId)) {
+          state.selectedId = state.queue[0].id;
+        }
+
+        sel.innerHTML = state.queue.map((v, i) =>
+          `<option value="${v.id}" ${v.id === state.selectedId ? 'selected' : ''}>${v.token} — ${escapeHtml(v.name)} (#${i + 1})</option>`
+        ).join('');
+
+        const idx = state.queue.findIndex(v => v.id === state.selectedId);
+        const v = state.queue[idx];
+        const stopsAhead = Math.max(0, idx);
+        const waitMin = getWaitMinutes(idx);
+        const pct = Math.max(8, Math.min(100, Math.round(((state.queue.length - idx) / state.queue.length) * 100)));
+
+        let alertText = '';
+        let urgent = false;
+        if (idx < state.counters) {
+          alertText = `It's your turn now! Proceed to Counter #${(idx % state.counters) + 1} for ${v.service}.`;
+          urgent = true;
+        } else if (stopsAhead <= state.counters + 1) {
+          alertText = `Turn approaching! Only ${stopsAhead} visitor(s) ahead (~${waitMin} min) — head toward the service area.`;
+          urgent = true;
+        } else {
+          alertText = `${stopsAhead} stops ahead (~${waitMin} min est. wait) — relax until your proximity alert triggers.`;
+        }
+
+        box.innerHTML = `
+          <div class="radar-top">
+            <div>
+              <div class="radar-token">${v.token} · ${escapeHtml(v.name)}</div>
+              <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(v.service)}</div>
+            </div>
+            <div style="text-align:right; font-family:var(--mono);">
+              <strong style="font-size:1.05rem; color:var(--violet-light);">${idx < state.counters ? 'NOW' : `~${waitMin}m`}</strong>
+              <div style="font-size:10.5px; color:var(--text-dim);">${stopsAhead} ahead</div>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%;"></div>
+          </div>
+          <div class="radar-alert ${urgent ? 'urgent' : ''}">
+            <span>${urgent ? '🔔' : '📡'}</span>
+            <span>${escapeHtml(alertText)}</span>
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      // Event Bindings
+      el('joinForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el('visitorNameInput').value.trim();
+        const service = el('serviceTypeSelect').value;
+        if (!name) return;
+        const newItem = {
+          id: `v-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          token: `PQ-${state.nextTokenNum++}`,
+          name,
+          service
+        };
+        state.queue.push(newItem);
+        state.selectedId = newItem.id;
+        el('visitorNameInput').value = '';
+        showToast(`${newItem.token} issued to ${name}`);
+        renderAll();
+      });
+
+      el('callNextBtn').addEventListener('click', () => {
+        if (state.queue.length === 0) return;
+        const served = state.queue.shift();
+        state.servedToday++;
+        state.totalTimeSavedMin += Math.max(2, Math.round(state.avgDurationMin * 0.7));
+        showToast(`Served ${served.token} (${served.name}) · Counter rotated`);
+        renderAll();
+      });
+
+      el('noShowBtn').addEventListener('click', () => {
+        if (state.queue.length === 0) return;
+        const targetIdx = state.queue.findIndex(v => v.id === state.selectedId);
+        const idx = targetIdx >= 0 ? targetIdx : 0;
+        const [item] = state.queue.splice(idx, 1);
+        // Requeue toward back of line
+        const insertAt = Math.min(state.queue.length, idx + 2);
+        state.queue.splice(insertAt, 0, item);
+        state.selectedId = item.id;
+        showToast(`${item.token} marked no-show & moved back in queue`);
+        renderAll();
+      });
+
+      el('advanceTimeBtn').addEventListener('click', () => {
+        if (state.queue.length === 0) {
+          showToast('Queue is empty — no active turns to advance.');
+          return;
+        }
+        const completed = Math.min(state.queue.length, Math.max(1, Math.floor((2 * state.counters) / Math.max(1, state.avgDurationMin)) || 1));
+        for (let i = 0; i < completed; i++) {
+          state.queue.shift();
+          state.servedToday++;
+        }
+        state.totalTimeSavedMin += completed * Math.max(3, state.avgDurationMin);
+        showToast(`Simulated +2 min: ${completed} turn(s) completed`);
+        renderAll();
+      });
+
+      el('countersSlider').addEventListener('input', (e) => {
+        state.counters = parseInt(e.target.value, 10);
+        renderAll();
+      });
+
+      el('durationSlider').addEventListener('input', (e) => {
+        state.avgDurationMin = parseInt(e.target.value, 10);
+        renderAll();
+      });
+
+      el('radarSelect').addEventListener('change', (e) => {
+        state.selectedId = e.target.value;
+        renderAll();
+      });
+
+      // Concept Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.ctab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          ['workflow', 'venues', 'value'].forEach((t) => {
+            el(`ctab-${t}`).classList.toggle('hidden', t !== tab);
+          });
+        });
+      });
+
+      // Presets & Reset
+      el('presetClinicBtn').addEventListener('click', () => {
+        state.counters = 3;
+        state.avgDurationMin = 7;
+        el('countersSlider').value = 3;
+        el('durationSlider').value = 7;
+        seedQueue([
+          { name: 'Farhana Yasmin', service: 'General Consultation' },
+          { name: 'Kamrul Islam', service: 'Lab & Diagnostics' },
+          { name: 'Shila Begum', service: 'General Consultation' },
+          { name: 'Tariqul Aziz', service: 'Billing & Payments' },
+          { name: 'Mitu Chowdhury', service: 'Lab & Diagnostics' },
+        ], false);
+        showToast('Loaded Clinic workflow (3 counters, 7m avg)');
+      });
+
+      el('presetCampusBtn').addEventListener('click', () => {
+        state.counters = 2;
+        state.avgDurationMin = 4;
+        el('countersSlider').value = 2;
+        el('durationSlider').value = 4;
+        seedQueue([
+          { name: 'Sabbir Ahmed', service: 'Document Verification' },
+          { name: 'Maliha Tabassum', service: 'Billing & Payments' },
+          { name: 'Rakibul Hasan', service: 'Document Verification' },
+          { name: 'Jannatul Ferdous', service: 'General Consultation' },
+        ], false);
+        showToast('Loaded Campus Office workflow (2 counters, 4m avg)');
+      });
+
+      el('resetQueueBtn').addEventListener('click', () => {
+        state.counters = 2;
+        state.avgDurationMin = 5;
+        el('countersSlider').value = 2;
+        el('durationSlider').value = 5;
+        seedQueue(SAMPLE_VISITORS, true);
+        showToast('Queue reset to default sample state');
+      });
+
+      // Initial boot
+      seedQueue(SAMPLE_VISITORS, true);
+    })();
+  </script>
+</body>
+</html>
