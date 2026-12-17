@@ -294,3 +294,35 @@ body, html{background:#030504!important;color:#f4fff6}
  .hero-actions .button{flex:1;justify-content:center}
  .page-title{line-height:1.03}
 }
+
+/* FIX: Mobile Navigation appearing behind page content */
+
+.site-header {
+    position: relative;
+    z-index: 100 !important;
+}
+
+@media (max-width: 850px) {
+    .site-header .nav {
+        position: absolute;
+        z-index: 101;
+        display: none;
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .site-header .nav.open {
+        display: flex !important;
+        flex-direction: column;
+        background: #050906 !important;
+    }
+
+    .site-header .nav a {
+        display: block;
+        color: #f4fff6 !important;
+        font-size: 16px;
+        font-weight: 800;
+        padding: 12px 5px;
+    }
+}
